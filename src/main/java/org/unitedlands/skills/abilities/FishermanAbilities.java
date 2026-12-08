@@ -24,6 +24,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
@@ -32,18 +33,23 @@ import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
+import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
+import org.unitedlands.unitedlands.classes.PermissionType;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
 @UnitedListener
 public class FishermanAbilities implements Listener {
+    private static final List<EquipmentSlot> ARMOR_SLOTS = List.of(
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     private final SkillTimers timers = new SkillTimers();
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -178,7 +184,10 @@ public class FishermanAbilities implements Listener {
         FishHook hook = event.getHook();
         if (hook.hasMetadata("stuckBlock")) {
             hook.removeMetadata("stuckBlock", UnitedSkills.instance());
-            Objects.requireNonNull(hook.getVehicle()).remove();
+            Entity anchor = hook.getVehicle();
+            if (anchor != null) {
+                anchor.remove();
+            }
             @NotNull
             Vector direction = hook.getLocation().toVector().subtract(player.getLocation().toVector()).normalize();
             player.setVelocity(direction.multiply(grapple.getLevel() * 0.8));
@@ -248,6 +257,10 @@ public class FishermanAbilities implements Listener {
         if (!(entity instanceof LivingEntity livingEntity)) {
             return;
         }
+        if (!LandsHook.isAllowed(player, livingEntity.getLocation(), PermissionType.INTERACT,
+                livingEntity.getType())) {
+            return;
+        }
         if (!hooked.isSuccessful()) {
             return;
         }
@@ -266,32 +279,26 @@ public class FishermanAbilities implements Listener {
             equipment.setItemInMainHand(new ItemStack(Material.AIR));
             livingEntity.getWorld().dropItem(hook.getLocation(), item);
             hooked.notifyActivation();
-        } else if (hasArmor(equipment)) {
-            removeRandomArmor(equipment, hook);
+        } else if (removeRandomArmor(equipment, hook)) {
             hooked.notifyActivation();
         }
     }
 
-    private boolean hasArmor(EntityEquipment equipment) {
-        for (ItemStack armor : equipment.getArmorContents()) {
-            if (armor.getType() != Material.AIR) {
-                return true;
+    private boolean removeRandomArmor(EntityEquipment equipment, FishHook hook) {
+        List<EquipmentSlot> wornSlots = new ArrayList<>();
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (!equipment.getItem(slot).getType().isAir()) {
+                wornSlots.add(slot);
             }
         }
-        return false;
-    }
-
-    private void removeRandomArmor(EntityEquipment equipment, FishHook hook) {
-        List<ItemStack> armor = Arrays.asList(equipment.getArmorContents());
-        for (ItemStack armorPiece : armor) {
-            if (armorPiece == null || armorPiece.getType() == Material.AIR) {
-                continue;
-            }
-            armor.set(armor.indexOf(armorPiece), null);
-            hook.getWorld().dropItem(hook.getLocation(), armorPiece);
-            break;
+        if (wornSlots.isEmpty()) {
+            return false;
         }
-        equipment.setArmorContents(armor.toArray(new ItemStack[4]));
+        EquipmentSlot slot = wornSlots.get(ThreadLocalRandom.current().nextInt(wornSlots.size()));
+        ItemStack armorPiece = equipment.getItem(slot);
+        equipment.setItem(slot, null);
+        hook.getWorld().dropItem(hook.getLocation(), armorPiece);
+        return true;
     }
 
     @EventHandler(ignoreCancelled = true)
