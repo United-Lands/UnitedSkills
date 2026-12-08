@@ -4,11 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.unitedlands.interfaces.IMessageProvider;
-import org.unitedlands.registrars.messages.UnitedMessagesRegistrar;
 import org.unitedlands.skills.abilities.*;
-import org.unitedlands.skills.commands.PointsCommand;
-import org.unitedlands.skills.commands.UnitedSkillsCommand;
 import org.unitedlands.skills.events.JobLevelUpEvent;
 import org.unitedlands.skills.events.PlayerJoinServerEvent;
 import org.unitedlands.skills.hooks.UnitedSkillsPlaceholders;
@@ -21,7 +17,6 @@ public final class UnitedSkills extends JavaPlugin {
 
     private static UnitedSkills instance;
 
-    private MessageProvider messageProvider;
     private PermissionsManager permissions;
     private SkillFile skillFile;
     private PointsManager pointsManager;
@@ -33,9 +28,6 @@ public final class UnitedSkills extends JavaPlugin {
 
         // Ensure config exists before building the managers that read it.
         saveDefaultConfig();
-        UnitedMessagesRegistrar.registerAll(this);
-
-        messageProvider = new MessageProvider(getConfig());
 
         // Build services.
         this.permissions = new PermissionsManager(getConfig());
@@ -48,7 +40,6 @@ public final class UnitedSkills extends JavaPlugin {
             pointsManager.handleJoin(player);
         }
 
-        registerCommands();
         registerListeners();
         registerPlaceholderExpansion();
     }
@@ -58,18 +49,6 @@ public final class UnitedSkills extends JavaPlugin {
         if (pointsManager != null) {
             pointsManager.shutdown();
         }
-        UnitedMessagesRegistrar.unregisterAll(this);
-    }
-
-    private void registerCommands() {
-
-        var unitedSkillsCmd = new UnitedSkillsCommand(instance, messageProvider);
-        getCommand("unitedskills").setTabCompleter(unitedSkillsCmd);
-        getCommand("unitedskills").setExecutor(unitedSkillsCmd);
-
-        var pointsCmd = new PointsCommand(instance, messageProvider);
-        getCommand("points").setTabCompleter(pointsCmd);
-        getCommand("points").setExecutor(pointsCmd);
     }
 
     private void registerListeners() {
@@ -110,10 +89,6 @@ public final class UnitedSkills extends JavaPlugin {
 
     public static UnitedSkills getInstance() {
         return instance;
-    }
-
-    public IMessageProvider getMessageProvider() {
-        return messageProvider;
     }
 
     public PermissionsManager getPermissionsManager() {

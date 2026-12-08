@@ -1,29 +1,22 @@
-package org.unitedlands.skills.commands.handlers;
+package org.unitedlands.skills.commands;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.unitedlands.classes.BaseCommandHandler;
-import org.unitedlands.interfaces.IMessageProvider;
+import org.unitedlands.registrars.command.UnitedCommandExecutor;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.points.PointsManager;
 import org.unitedlands.utils.United;
 
-public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
+public abstract class CmdPointsBase implements UnitedCommandExecutor {
 
     private static final List<String> JOBS = List.of("farmer", "hunter", "woodcutter", "fisherman", "digger", "miner",
             "brewer");
-
-    protected PointsHandler(UnitedSkills plugin, IMessageProvider messageProvider) {
-        super(plugin, messageProvider);
-    }
 
     protected abstract boolean apply(PointsManager pointsManager, UUID uuid, String jobName, int amount);
 
@@ -32,11 +25,11 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
     @Override
     public List<String> handleTab(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            return Bukkit.getOnlinePlayers().stream().map(Player::getName).collect(Collectors.toList());
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         } else if (args.length == 2) {
             return JOBS;
         }
-        return new ArrayList<>();
+        return List.of();
     }
 
     @Override
@@ -73,10 +66,9 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
             return;
         }
 
-        PointsManager pointsManager = plugin.getPointsManager();
+        PointsManager pointsManager = UnitedSkills.getInstance().getPointsManager();
         UUID uuid = player.getUniqueId();
-        boolean applied = apply(pointsManager, uuid, jobName, amount);
-        if (applied) {
+        if (apply(pointsManager, uuid, jobName, amount)) {
             send(sender, successMessageKey(), amount, player.getName(), jobName);
         } else {
             send(sender, "points.not-enough", player.getName(), pointsManager.getPoints(uuid, jobName), jobName);
