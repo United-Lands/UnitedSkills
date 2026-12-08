@@ -96,7 +96,7 @@ public class DiggerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onBlockDrop(BlockDropItemEvent event) {
         Player player = event.getPlayer();
         if (!isDigger(player)) {
@@ -142,7 +142,7 @@ public class DiggerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onRefineBreak(BlockDropItemEvent event) {
         Player player = event.getPlayer();
         if (!isDigger(player)) {

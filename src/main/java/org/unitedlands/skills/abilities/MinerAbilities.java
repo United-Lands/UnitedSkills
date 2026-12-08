@@ -64,7 +64,7 @@ public class MinerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onBlockDrop(BlockDropItemEvent event) {
         Player player = event.getPlayer();
         if (!isMiner(player)) {

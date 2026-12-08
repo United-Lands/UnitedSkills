@@ -54,7 +54,7 @@ public class WoodcutterAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onTreeFell(TreeFallEvent event) {
 
         Player player = event.getPlayer();

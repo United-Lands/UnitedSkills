@@ -322,7 +322,7 @@ public class FishermanAbilities implements Listener {
         luckyCatch.notifyActivation();
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onFishFoodEat(PlayerItemConsumeEvent event) {
         var player = event.getPlayer();
         if (!isFisherman(player)) {

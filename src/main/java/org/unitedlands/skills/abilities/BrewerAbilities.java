@@ -116,7 +116,7 @@ public class BrewerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onItemConsume(PlayerItemConsumeEvent event) {
 
         var player = event.getPlayer();
@@ -178,7 +178,7 @@ public class BrewerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPotionSplash(PotionSplashEvent event) {
         PotionMeta potionMeta = event.getPotion().getPotionMeta();
         if (isExposureTherapyPotion(potionMeta)) {

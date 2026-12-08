@@ -192,7 +192,7 @@ public class FarmerAbilities implements Listener {
         }
         return allowed;
     }
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onItemConsume(PlayerItemConsumeEvent event) {
         ItemStack item = event.getItem();
         Player player = event.getPlayer();
@@ -255,7 +255,7 @@ public class FarmerAbilities implements Listener {
         return material;
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onCropDrop(BlockDropItemEvent event) {
         @NotNull Material material = event.getBlockState().getType();
         Player player = event.getPlayer();
