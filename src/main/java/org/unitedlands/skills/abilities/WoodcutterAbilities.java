@@ -39,12 +39,7 @@ import static org.unitedlands.skills.Utils.*;
 @UnitedListener
 public class WoodcutterAbilities implements Listener {
 
-    private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
-
-    public WoodcutterAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
 
     @EventHandler
     public void onAxeInteract(PlayerInteractEvent event) {
@@ -99,7 +94,7 @@ public class WoodcutterAbilities implements Listener {
                 PermissionType.PLACE)) {
             SaplingManager saplingManager = UltimateTimberApi.getSaplingManager();
             DetectedTree tree = event.getDetectedTree();
-            Bukkit.getScheduler().runTask(unitedSkills, () -> {
+            Bukkit.getScheduler().runTask(UnitedSkills.instance(), () -> {
                 try {
                     Method internalReplant = saplingManager.getClass().getDeclaredMethod("internalReplant",
                             TreeDefinition.class, TreeBlock.class);

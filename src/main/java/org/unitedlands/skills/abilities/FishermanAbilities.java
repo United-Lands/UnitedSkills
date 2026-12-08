@@ -44,12 +44,7 @@ import static org.unitedlands.skills.Utils.canActivate;
 
 @UnitedListener
 public class FishermanAbilities implements Listener {
-    private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
-
-    public FishermanAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onRareCatchFish(PlayerFishEvent event) {
@@ -94,7 +89,7 @@ public class FishermanAbilities implements Listener {
             }
 
             Entity newItem = caughtFish.getWorld().dropItem(caughtFish.getLocation(), item);
-            Bukkit.getScheduler().runTaskLater(unitedSkills, () -> {
+            Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> {
                 newItem.setVelocity(caughtFish.getVelocity());
                 caughtFish.remove();
             }, 2);
@@ -132,7 +127,7 @@ public class FishermanAbilities implements Listener {
             return;
         }
 
-        Bukkit.getScheduler().runTaskLater(unitedSkills, () -> {
+        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> {
             FishHook hook = event.getHook();
             // decrease wait time by 30% for every level in angler
             int waitTime = (int) (hook.getWaitTime() * (1 - (angler.getLevel() * 0.3)));
@@ -182,7 +177,7 @@ public class FishermanAbilities implements Listener {
         }
         FishHook hook = event.getHook();
         if (hook.hasMetadata("stuckBlock")) {
-            hook.removeMetadata("stuckBlock", unitedSkills);
+            hook.removeMetadata("stuckBlock", UnitedSkills.instance());
             Objects.requireNonNull(hook.getVehicle()).remove();
             @NotNull
             Vector direction = hook.getLocation().toVector().subtract(player.getLocation().toVector()).normalize();
@@ -221,8 +216,8 @@ public class FishermanAbilities implements Listener {
                 armorStand.setBasePlate(false);
                 armorStand.setPersistent(false);
                 fishHook.setGravity(false);
-                fishHook.setMetadata("stuckBlock", new FixedMetadataValue(unitedSkills, ""));
-                Bukkit.getScheduler().runTaskTimer(unitedSkills, task -> {
+                fishHook.setMetadata("stuckBlock", new FixedMetadataValue(UnitedSkills.instance(), ""));
+                Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
                     if (!fishHook.isValid() || !armorStand.isValid()) {
                         armorStand.remove();
                         task.cancel();
@@ -321,7 +316,7 @@ public class FishermanAbilities implements Listener {
         ItemStack drop = item.getItemStack();
         Entity extraItem = event.getPlayer().getWorld().dropItem(item.getLocation(), drop);
 
-        Bukkit.getScheduler().runTask(unitedSkills, () -> extraItem.setVelocity(item.getVelocity()));
+        Bukkit.getScheduler().runTask(UnitedSkills.instance(), () -> extraItem.setVelocity(item.getVelocity()));
 
         Jobs.action(Jobs.getPlayerManager().getJobsPlayer(player), new ItemActionInfo(drop, ActionType.FISH));
         luckyCatch.notifyActivation();

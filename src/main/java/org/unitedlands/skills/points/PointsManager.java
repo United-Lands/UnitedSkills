@@ -34,7 +34,8 @@ public class PointsManager {
             "Woodcutter");
     private static final long PRELOAD_TIMEOUT_TICKS = 20L * 60;
 
-    private final UnitedSkills plugin;
+    private static PointsManager instance;
+
     private final File playersFolder;
     private final Map<UUID, PlayerData> cache = new ConcurrentHashMap<>();
     private final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
@@ -43,9 +44,13 @@ public class PointsManager {
         return thread;
     });
 
-    public PointsManager(UnitedSkills plugin) {
-        this.plugin = plugin;
-        this.playersFolder = new File(plugin.getDataFolder(), "players");
+    public static PointsManager instance() {
+        return instance;
+    }
+
+    public PointsManager() {
+        instance = this;
+        this.playersFolder = new File(UnitedSkills.instance().getDataFolder(), "players");
     }
 
     public int getPoints(UUID uuid, String jobName) {
@@ -69,8 +74,8 @@ public class PointsManager {
 
     public void preload(UUID uuid) {
         get(uuid);
-        if (plugin.isEnabled()) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> evictIfOffline(uuid), PRELOAD_TIMEOUT_TICKS);
+        if (UnitedSkills.instance().isEnabled()) {
+            Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> evictIfOffline(uuid), PRELOAD_TIMEOUT_TICKS);
         }
     }
 

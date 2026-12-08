@@ -46,7 +46,6 @@ import static org.unitedlands.skills.Utils.canActivate;
 
 @UnitedListener
 public class HunterAbilities implements Listener {
-    private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
     private final HashMap<LivingEntity, Long> bleedingDurations = new HashMap<>();
 
@@ -54,7 +53,6 @@ public class HunterAbilities implements Listener {
     private Set<UUID> piercingArrows = new HashSet<>();
 
     public HunterAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
         damageBleedingEntities();
     }
 
@@ -153,7 +151,7 @@ public class HunterAbilities implements Listener {
     }
 
     private void damageBleedingEntities() {
-        unitedSkills.getServer().getScheduler().runTaskTimer(unitedSkills, task -> {
+        Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
             if (bleedingDurations.isEmpty()) {
                 return;
             }
@@ -231,7 +229,7 @@ public class HunterAbilities implements Listener {
         if (!(event.getEntity() instanceof Arrow arrow))
             return;
 
-        Bukkit.getScheduler().runTaskLater(unitedSkills, () -> {
+        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> {
             removeArrowFromCache(event.getEntity().getUniqueId());
         }, 1L);
 
@@ -347,7 +345,7 @@ public class HunterAbilities implements Listener {
         }
         if (focus.isActive() && event.getForce() == 3F) {
             Arrow arrow = (Arrow) event.getProjectile();
-            arrow.setMetadata("focused", new FixedMetadataValue(unitedSkills, true));
+            arrow.setMetadata("focused", new FixedMetadataValue(UnitedSkills.instance(), true));
             spawnArrowTrail(arrow, Material.YELLOW_WOOL);
         }
     }
@@ -355,7 +353,7 @@ public class HunterAbilities implements Listener {
     private void spawnArrowTrail(Arrow arrow, Material material) {
         ParticleBuilder particle = new ParticleBuilder(Particle.BLOCK_CRUMBLE);
         BlockData blockData = material.createBlockData();
-        Bukkit.getScheduler().runTaskTimer(unitedSkills, task -> {
+        Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
             if (arrow.isDead()) {
                 task.cancel();
             }
@@ -378,7 +376,7 @@ public class HunterAbilities implements Listener {
     @EventHandler
     public void onEntitySpawn(SpawnerSpawnEvent event) {
         event.getEntity().setMetadata("spawner-mob",
-                new FixedMetadataValue(unitedSkills, "spawner-mob"));
+                new FixedMetadataValue(UnitedSkills.instance(), "spawner-mob"));
     }
 
     private boolean isSpawnerMob(Entity entity) {

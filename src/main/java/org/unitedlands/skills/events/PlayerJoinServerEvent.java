@@ -7,17 +7,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.unitedlands.annotations.UnitedListener;
-import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.PermissionsManager;
 
 @UnitedListener
 public final class PlayerJoinServerEvent implements Listener {
-
-    private final PermissionsManager permissions;
-
-    public PlayerJoinServerEvent() {
-        this.permissions = UnitedSkills.getInstance().getPermissionsManager();
-    }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
@@ -25,7 +18,7 @@ public final class PlayerJoinServerEvent implements Listener {
         if (jp == null) return;
 
         for (JobProgression prog : jp.getJobProgression()) {
-            permissions.applyCumulative(e.getPlayer(), prog.getJob().getName(), prog.getLevel());
+            PermissionsManager.instance().applyCumulative(e.getPlayer(), prog.getJob().getName(), prog.getLevel());
         }
     }
 }

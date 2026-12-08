@@ -7,6 +7,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.UnitedLib;
+import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.events.SkillActivateEvent;
 
@@ -55,7 +56,7 @@ public class ActiveSkill extends Skill {
     private void sendBossBar() {
         BossBar bossBar = BossBar.bossBar(bossBarTitle(), 1, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
         player.showBossBar(bossBar);
-        Bukkit.getScheduler().runTaskTimer(getUnitedSkills(), task -> {
+        Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
             if (bossBar.progress() <= 0.0) {
                 task.cancel();
                 player.hideBossBar(bossBar);

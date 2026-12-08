@@ -38,11 +38,6 @@ import static org.unitedlands.skills.Utils.*;
 
 @UnitedListener
 public class BrewerAbilities implements Listener {
-    private final UnitedSkills plugin;
-
-    public BrewerAbilities() {
-        this.plugin = UnitedSkills.getInstance();
-    }
 
     @EventHandler
     public void onPotionBrew(BrewEvent event) {
@@ -113,7 +108,7 @@ public class BrewerAbilities implements Listener {
             return;
         }
 
-        plugin.getServer().getScheduler().runTaskLater(plugin, task -> {
+        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), task -> {
             if (canStartBrewing(brewingStand)) {
                 return;
             }

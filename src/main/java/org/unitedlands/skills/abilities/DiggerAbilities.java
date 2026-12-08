@@ -21,7 +21,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.LootTable;
-import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.Utils;
@@ -40,12 +39,7 @@ import static org.unitedlands.skills.Utils.wasRecentlyPlaced;
 public class DiggerAbilities implements Listener {
     private static final int[][] MINING_COORD_OFFSETS = new int[][] { { 0, 0 }, { 0, -1 }, { -1, 0 }, { 0, 1 },
             { 1, 0 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, };
-    private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
-
-    public DiggerAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onMineralFinderBreak(BlockBreakEvent event) {

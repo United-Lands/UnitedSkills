@@ -3,7 +3,6 @@ package org.unitedlands.skills.skill;
 import org.apache.commons.lang.WordUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.config.SkillLevel;
 import org.unitedlands.skills.config.SkillsConfig;
@@ -15,10 +14,6 @@ public class Skill {
     public Skill(Player player, SkillType type) {
         this.player = player;
         this.type = type;
-    }
-
-    static UnitedSkills getUnitedSkills() {
-        return UnitedSkills.getInstance();
     }
 
     SkillLevel getLevelConfig(int level) {

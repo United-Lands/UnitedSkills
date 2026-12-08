@@ -9,8 +9,7 @@ public final class UnitedSkills extends JavaPlugin {
 
     private static UnitedSkills instance;
 
-    private PermissionsManager permissions;
-    private PointsManager pointsManager;
+    private UnitedSkillsPlaceholders placeholders;
 
     @Override
     public void onEnable() {
@@ -18,9 +17,9 @@ public final class UnitedSkills extends JavaPlugin {
         instance = this;
 
         // Build services.
-        this.permissions = new PermissionsManager();
+        new PermissionsManager();
 
-        pointsManager = new PointsManager(this);
+        PointsManager pointsManager = new PointsManager();
         for (var player : getServer().getOnlinePlayers()) {
             pointsManager.handleJoin(player);
         }
@@ -30,26 +29,23 @@ public final class UnitedSkills extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (pointsManager != null) {
-            pointsManager.shutdown();
+        if (placeholders != null) {
+            placeholders.unregister();
+            placeholders = null;
+        }
+        if (PointsManager.instance() != null) {
+            PointsManager.instance().shutdown();
         }
     }
 
     private void registerPlaceholderExpansion() {
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new UnitedSkillsPlaceholders(this).register();
+            placeholders = new UnitedSkillsPlaceholders();
+            placeholders.register();
         }
     }
 
-    public static UnitedSkills getInstance() {
+    public static UnitedSkills instance() {
         return instance;
-    }
-
-    public PermissionsManager getPermissionsManager() {
-        return permissions;
-    }
-
-    public PointsManager getPointsManager() {
-        return pointsManager;
     }
 }

@@ -24,7 +24,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.UnitedLib;
-import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
@@ -42,11 +41,6 @@ import de.tr7zw.nbtapi.NBT;
 @UnitedListener
 public class MobNetAbilities implements Listener {
 
-    private final UnitedSkills unitedSkills;
-
-    public MobNetAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onCatchMob(PlayerInteractEntityEvent event) {

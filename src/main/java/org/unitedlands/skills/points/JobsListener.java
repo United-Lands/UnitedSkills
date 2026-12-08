@@ -11,41 +11,34 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.unitedlands.annotations.UnitedListener;
-import org.unitedlands.skills.UnitedSkills;
 
 import java.util.UUID;
 
 @UnitedListener
 public class JobsListener implements Listener {
 
-    private final UnitedSkills unitedSkills;
-
-    public JobsListener() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
-
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
         if (event.getLoginResult() == AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-            unitedSkills.getPointsManager().preload(event.getUniqueId());
+            PointsManager.instance().preload(event.getUniqueId());
         }
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        unitedSkills.getPointsManager().handleJoin(event.getPlayer());
+        PointsManager.instance().handleJoin(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerQuit(PlayerQuitEvent event) {
-        unitedSkills.getPointsManager().handleQuit(event.getPlayer().getUniqueId());
+        PointsManager.instance().handleQuit(event.getPlayer().getUniqueId());
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onJobLevelUp(JobsLevelUpEvent event) {
         JobsPlayer jobsPlayer = event.getPlayer();
         UUID uuid = jobsPlayer.getUniqueId();
-        PointsManager pointsManager = unitedSkills.getPointsManager();
+        PointsManager pointsManager = PointsManager.instance();
         String name = event.getJob().getName();
         int points = name.equals("Hunter") && getJobsLevel(jobsPlayer, name) % 5 == 0 ? 2 : 1;
         pointsManager.addPoints(uuid, name, points);

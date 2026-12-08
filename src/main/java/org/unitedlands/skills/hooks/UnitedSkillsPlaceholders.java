@@ -4,18 +4,12 @@ import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
-import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.points.PointsManager;
 import org.unitedlands.skills.config.SkillsConfig;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 
 public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
-    private final UnitedSkills unitedSkills;
-
-    public UnitedSkillsPlaceholders(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
-    }
-
     @Override
     public @NotNull String getIdentifier() {
         return "unitedskills";
@@ -107,6 +101,6 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
     }
 
     private int getPoints(OfflinePlayer player, String jobName) {
-        return unitedSkills.getPointsManager().getPoints(player.getUniqueId(), jobName);
+        return PointsManager.instance().getPoints(player.getUniqueId(), jobName);
     }
 }

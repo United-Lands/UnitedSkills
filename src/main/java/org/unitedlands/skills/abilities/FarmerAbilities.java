@@ -1,6 +1,7 @@
 package org.unitedlands.skills.abilities;
 
 import com.destroystokyo.paper.ParticleBuilder;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -40,12 +41,7 @@ import static org.unitedlands.skills.Utils.canActivate;
 @UnitedListener
 public class FarmerAbilities implements Listener {
 
-    private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
-
-    public FarmerAbilities() {
-        this.unitedSkills = UnitedSkills.getInstance();
-    }
 
     @EventHandler
     public void onGreenThumbActivate(PlayerInteractEvent event) {
@@ -240,7 +236,7 @@ public class FarmerAbilities implements Listener {
         if (greenThumb.isActive()) {
             ItemStack item = new ItemStack(getCropSeeds(material));
             if (Utils.takeItem(player, item)) {
-                unitedSkills.getServer().getScheduler().runTask(unitedSkills, () -> {
+                Bukkit.getScheduler().runTask(UnitedSkills.instance(), () -> {
                     block.setType(plant.getMaterial());
                     plant.setAge(0);
                     block.setBlockData(plant);

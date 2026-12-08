@@ -14,11 +14,17 @@ import java.util.*;
 
 public final class PermissionsManager {
 
+    private static PermissionsManager instance;
+
     private Map<String, NavigableMap<Integer, List<String>>> table;
     private final LuckPerms luckPerms;
 
+    public static PermissionsManager instance() {
+        return instance;
+    }
+
     public PermissionsManager() {
-        this.table = loadTable();
+        instance = this;
         this.luckPerms = LuckPermsProvider.get();
     }
 
@@ -26,10 +32,17 @@ public final class PermissionsManager {
         this.table = loadTable();
     }
 
+    private Map<String, NavigableMap<Integer, List<String>>> table() {
+        if (table == null) {
+            table = loadTable();
+        }
+        return table;
+    }
+
     // Apply permissions (if applicable) on levelup.
     public void applyOnLevelUp(Player player, String jobName, int level) {
         String key = jobName.toLowerCase(Locale.ROOT);
-        NavigableMap<Integer, List<String>> levels = table.get(key);
+        NavigableMap<Integer, List<String>> levels = table().get(key);
         if (levels == null) return;
 
         List<String> nodes = levels.get(level);
@@ -40,7 +53,7 @@ public final class PermissionsManager {
 
     public void applyCumulative(Player player, String jobName, int currentLevel) {
         String key = jobName.toLowerCase(Locale.ROOT);
-        NavigableMap<Integer, List<String>> levels = table.get(key);
+        NavigableMap<Integer, List<String>> levels = table().get(key);
         if (levels == null) return;
 
         List<String> toGrant = new ArrayList<>();

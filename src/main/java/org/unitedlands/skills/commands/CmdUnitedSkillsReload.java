@@ -4,6 +4,7 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.registrars.command.UnitedCommandExecutor;
 import org.unitedlands.annotations.UnitedSubCommand;
 import org.unitedlands.registrars.messages.UnitedMessagesRegistrar;
+import org.unitedlands.skills.PermissionsManager;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.SkillsConfig;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
@@ -14,11 +15,11 @@ public class CmdUnitedSkillsReload implements UnitedCommandExecutor {
 
     @Override
     public void handleCommand(CommandSender sender, String[] args) {
-        UnitedSkills plugin = UnitedSkills.getInstance();
+        UnitedSkills plugin = UnitedSkills.instance();
 
         UnitedSkillsConfig.get().reload();
         SkillsConfig.get().reload();
-        plugin.getPermissionsManager().reload();
+        PermissionsManager.instance().reload();
         UnitedMessagesRegistrar.reload(plugin);
 
         United.messenger().send(sender, "reload");
