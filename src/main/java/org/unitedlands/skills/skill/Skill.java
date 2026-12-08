@@ -1,6 +1,5 @@
 package org.unitedlands.skills.skill;
 
-import org.apache.commons.lang.WordUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.unitedlands.skills.Utils;
@@ -29,7 +28,7 @@ public class Skill {
     }
 
     public String getFormattedName() {
-        return WordUtils.capitalize(getName().replace("-", " "));
+        return Utils.capitalizeWords(getName().replace("-", " "));
     }
 
     public boolean isMaxLevel() {

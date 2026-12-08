@@ -130,4 +130,21 @@ public class Utils {
         return (Jobs) Bukkit.getPluginManager().getPlugin("Jobs");
     }
 
+    public static String capitalizeWords(String input) {
+        StringBuilder result = new StringBuilder(input.length());
+        boolean capitalizeNext = true;
+        for (char c : input.toCharArray()) {
+            if (Character.isWhitespace(c)) {
+                capitalizeNext = true;
+                result.append(c);
+            } else if (capitalizeNext) {
+                result.append(Character.toTitleCase(c));
+                capitalizeNext = false;
+            } else {
+                result.append(c);
+            }
+        }
+        return result.toString();
+    }
+
 }
