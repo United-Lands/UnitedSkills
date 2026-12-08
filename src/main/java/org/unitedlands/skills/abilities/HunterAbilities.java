@@ -17,14 +17,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.event.entity.SpawnerSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -73,7 +72,7 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
-        if (isSpawnerMob(entity)) {
+        if (entity.getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER) {
             return;
         }
 
@@ -392,16 +391,6 @@ public class HunterAbilities implements Listener {
         particle.count(amount);
         particle.location(entity.getLocation());
         particle.spawn();
-    }
-
-    @EventHandler
-    public void onEntitySpawn(SpawnerSpawnEvent event) {
-        event.getEntity().setMetadata("spawner-mob",
-                new FixedMetadataValue(UnitedSkills.instance(), "spawner-mob"));
-    }
-
-    private boolean isSpawnerMob(Entity entity) {
-        return entity.hasMetadata("spawner-mob");
     }
 
     private boolean isHunter(Player player) {

@@ -13,11 +13,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -77,14 +77,13 @@ public class MinerAbilities implements Listener {
         ItemMeta meta = pickaxe.getItemMeta();
         if (meta != null && meta.hasEnchant(Enchantment.SILK_TOUCH) && materialName.contains("_ORE"))
             return;
+        if (wasRecentlyPlaced(event.getBlock())) {
+            return;
+        }
 
         Skill fortunate = new Skill(player, SkillType.FORTUNATE);
         List<Item> items = event.getItems();
         if (fortunate.isSuccessful()) {
-            if (wasRecentlyPlaced(event.getBlock())) {
-                return;
-            }
-    
             for (Item item : items) {
                 if (materialName.contains("_ORE")) {
                     Utils.multiplyItem(player, item.getItemStack(), 1);
@@ -132,23 +131,13 @@ public class MinerAbilities implements Listener {
             if (blastMining.isActive()) {
                 if (Utils.takeItemFromMaterial(player, Material.TNT)) {
                     block.getLocation().createExplosion(player, getPyrotechnicsPower(player), false, true);
-                    damagePickaxe(mainHand, 10 + (blastMining.getLevel()) * 3);
+                    player.damageItemStack(EquipmentSlot.HAND, 10 + (blastMining.getLevel()) * 3);
                 } else {
                     Utils.sendActionBar(player, "miner.blast-mining-no-tnt");
                     player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1, 1);
                 }
             }
         }
-    }
-
-    private void damagePickaxe(ItemStack pickaxe, int damage) {
-        Damageable meta = (Damageable) pickaxe.getItemMeta();
-        if (pickaxe.containsEnchantment(Enchantment.UNBREAKING)) {
-            int level = pickaxe.getEnchantmentLevel(Enchantment.UNBREAKING);
-            damage = (int) (damage * (1 - (0.2 * level)));
-        }
-        meta.setDamage(meta.getDamage() + damage);
-        pickaxe.setItemMeta(meta);
     }
 
     @EventHandler
@@ -171,8 +160,8 @@ public class MinerAbilities implements Listener {
         event.setDamage(damage);
     }
 
-    @EventHandler
-    public void onExplosion(EntityExplodeEvent event) {
+    @EventHandler(ignoreCancelled = true)
+    public void onExplosionPrime(ExplosionPrimeEvent event) {
         if (!(event.getEntity() instanceof TNTPrimed tnt)) {
             return;
         }
@@ -182,10 +171,11 @@ public class MinerAbilities implements Listener {
         if (!isMiner(player)) {
             return;
         }
-        float power = getPyrotechnicsPower(player);
-        event.getLocation().createExplosion(player, power, false, true);
-        tnt.remove();
-        event.setCancelled(true);
+        Skill pyrotechnics = new Skill(player, SkillType.PYROTECHNICS);
+        if (pyrotechnics.getLevel() == 0) {
+            return;
+        }
+        event.setRadius(getPyrotechnicsPower(player));
     }
 
     private float getPyrotechnicsPower(Player player) {
