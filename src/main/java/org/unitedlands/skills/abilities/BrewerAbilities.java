@@ -6,27 +6,24 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
-import org.bukkit.block.BrewingStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BrewingStartEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.inventory.BrewEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.potion.PotionType;
-import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
-import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.Skill;
@@ -85,83 +82,19 @@ public class BrewerAbilities implements Listener {
     }
 
     @EventHandler
-    public void onBrewingStart(InventoryClickEvent event) {
-        Inventory inventory = event.getInventory();
-        if (!inventory.getType().equals(InventoryType.BREWING)) {
-            return;
-        }
-        var player = (Player) event.getWhoClicked();
-        if (!isBrewer(player)) {
+    public void onBrewingStart(BrewingStartEvent event) {
+        var player = getBrewingStandOwner(event.getBlock());
+        if (player == null || !isBrewer(player)) {
             return;
         }
         Skill modifiedHardware = new Skill(player, SkillType.MODIFIED_HARDWARE);
-        if (modifiedHardware.getLevel() == 0) {
+        int level = modifiedHardware.getLevel();
+        if (level == 0) {
             return;
         }
-        if (inventory.getLocation() == null) {
-            return;
-        }
-        Block brewingStandBlock = inventory.getLocation().getBlock();
-        BrewingStand brewingStand = (BrewingStand) brewingStandBlock.getState(false);
-        if (!ownsBrewingStand(player, brewingStandBlock)) {
-            return;
-        }
-        if (canStartBrewing(brewingStand)) {
-            return;
-        }
-
-        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), task -> {
-            if (canStartBrewing(brewingStand)) {
-                return;
-            }
-            if (brewingStand.getBrewingTime() == 0) {
-                return;
-            }
-            int defaultTime = 20;
-            int brewingTime = (int) (defaultTime * (1 - (modifiedHardware.getLevel() * 0.10)));
-            brewingStand.setBrewingTime(brewingTime * 20);
-            brewingStand.update();
-        }, 2);
-    }
-
-    private boolean canStartBrewing(BrewingStand brewingStand) {
-        if (hasBottleOrPotion(brewingStand.getInventory()))
-            return false;
-        if (hasBrewingItem(brewingStand.getInventory()))
-            return false;
-        return !hasBlazePowder(brewingStand);
-    }
-
-    private boolean hasBottleOrPotion(Inventory inventory) {
-        for (ItemStack item : inventory.getContents()) {
-            if (item == null) {
-                continue;
-            }
-            if (item.getType().equals(Material.POTION) || item.getType().equals(Material.SPLASH_POTION)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean hasBrewingItem(@NotNull Inventory inventory) {
-        List<String> brewingItems = UnitedSkillsConfig.get().brewingItems();
-        ItemStack item = inventory.getItem(3);
-        if (item == null) {
-            return false;
-        }
-        return brewingItems.contains(item.getType().toString());
-    }
-
-    private boolean hasBlazePowder(BrewingStand brewingStand) {
-        ItemStack blazePowderSlot = brewingStand.getInventory().getItem(3);
-        if (brewingStand.getFuelLevel() > 0) {
-            return true;
-        }
-        if (blazePowderSlot == null) {
-            return false;
-        }
-        return blazePowderSlot.getType().equals(Material.BLAZE_POWDER);
+        int brewTime = (int) Math.round(event.getRecipeBrewTime() * (1 - (level * 0.10)));
+        event.setRecipeBrewTime(brewTime);
+        event.setBrewingTime(brewTime);
     }
 
     private Player getBrewingStandOwner(Block block) {
@@ -181,23 +114,6 @@ public class BrewerAbilities implements Listener {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private boolean ownsBrewingStand(Player player, Block block) {
-        if (block.hasMetadata("jobsBrewingOwner")) {
-            BlockOwnerShip blockOwner = getJobs().getBlockOwnerShip(BlockTypes.BREWING_STAND).orElse(null);
-            if (blockOwner == null) {
-                return false;
-            }
-            List<MetadataValue> data = blockOwner.getBlockMetadatas(block);
-            if (data.isEmpty()) {
-                return false;
-            }
-            MetadataValue value = data.getFirst();
-            String uuid = value.asString();
-            return uuid.equals(player.getUniqueId().toString());
-        }
-        return false;
     }
 
     @EventHandler
@@ -300,21 +216,24 @@ public class BrewerAbilities implements Listener {
 
                 event.setIntensity(target, 0);
                 increaseHealingEffect(target, assistedHealingLevel, potionMeta);
-                return;
             }
         }
     }
 
     private void increaseHealingEffect(Player target, int skillLevel, PotionMeta potionMeta) {
-        double health = target.getHealth();
-        int healthModifier = skillLevel + 1;
-        var basePotionType = potionMeta.getBasePotionType().toString();
-        if (basePotionType.startsWith("LONG_") || basePotionType.startsWith("STRONG_")) {
-            target.setHealth(Math.min(20, health + ((healthModifier + 2) * skillLevel * 2)));
-        } else {
-            target.setHealth(Math.min(20, health + healthModifier * skillLevel * 2));
-        }
+        boolean strong = potionMeta.getBasePotionType().name().startsWith("STRONG_");
+        double healAmount = getAssistedHealAmount(skillLevel, strong);
+        AttributeInstance maxHealthAttribute = target.getAttribute(Attribute.MAX_HEALTH);
+        double maxHealth = maxHealthAttribute != null ? maxHealthAttribute.getValue() : 20;
+        target.setHealth(Math.min(maxHealth, target.getHealth() + healAmount));
         United.messenger().send(target, "brewer.assisted-healing-success");
+    }
+
+    private double getAssistedHealAmount(int skillLevel, boolean strong) {
+        if (skillLevel >= 2) {
+            return strong ? 20 : 12;
+        }
+        return strong ? 12 : 6;
     }
 
     private boolean isExposureTherapyPotion(PotionMeta potionMeta) {
