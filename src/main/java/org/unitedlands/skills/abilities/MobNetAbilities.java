@@ -24,18 +24,15 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.unitedlands.UnitedLib;
-import org.unitedlands.skills.MessageProvider;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.unitedlands.classes.PermissionType;
-import org.unitedlands.utils.Messenger;
 import org.unitedlands.utils.United;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import com.destroystokyo.paper.ParticleBuilder;
 
@@ -44,11 +41,9 @@ import de.tr7zw.nbtapi.NBT;
 public class MobNetAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
-    private final MessageProvider messageProvider;
 
-    public MobNetAbilities(UnitedSkills unitedSkills, MessageProvider messageProvider) {
+    public MobNetAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
-        this.messageProvider = messageProvider;
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
@@ -98,33 +93,28 @@ public class MobNetAbilities implements Listener {
             return;
 
         if (isHostileMobNet && !isHunter(player)) {
-            Messenger.sendMessage(player, messageProvider.get("messages.must-be-hunter"), null,
-                    messageProvider.get("messages.prefix"));
+            United.messenger().send(player, "mob-net.must-be-hunter");
             return;
         }
         if (isPassiveMobNet && !isFarmer(player)) {
-            Messenger.sendMessage(player, messageProvider.get("messages.must-be-farmer"), null,
-                    messageProvider.get("messages.prefix"));
+            United.messenger().send(player, "mob-net.must-be-farmer");
             return;
         }
 
         if (!LandsHook.isAllowed(player, mob.getLocation(), PermissionType.INTERACT, mob.getType())) {
-            Messenger.sendMessage(player, messageProvider.get("messages.no-catch-permission"), null,
-                    messageProvider.get("messages.prefix"));
+            United.messenger().send(player, "mob-net.no-catch-permission");
             return;
         }
 
         if (isHostileMobNet && isHunter(player)) {
             Skill trafficker = new Skill(player, SkillType.TRAFFICKER);
             if (trafficker.getLevel() == 0) {
-                Messenger.sendMessage(player, messageProvider.get("messages.must-have-trafficker"), null,
-                        messageProvider.get("messages.prefix"));
+                United.messenger().send(player, "mob-net.must-have-trafficker");
                 return;
             }
 
             if (!isInEntityList(mob, "trafficker-mobs")) {
-                Messenger.sendMessage(player, messageProvider.get("messages.entity-not-in-list-trafficker"), null,
-                        messageProvider.get("messages.prefix"));
+                United.messenger().send(player, "mob-net.entity-not-in-list-trafficker");
                 return;
             } else {
                 event.setCancelled(true);
@@ -136,14 +126,12 @@ public class MobNetAbilities implements Listener {
         if (isPassiveMobNet && isFarmer(player)) {
             Skill wrangler = new Skill(player, SkillType.WRANGLER);
             if (wrangler.getLevel() == 0) {
-                Messenger.sendMessage(player, messageProvider.get("messages.must-have-wrangler"), null,
-                        messageProvider.get("messages.prefix"));
+                United.messenger().send(player, "mob-net.must-have-wrangler");
                 return;
             }
 
             if (!isInEntityList(mob, "wrangler-mobs")) {
-                Messenger.sendMessage(player, messageProvider.get("messages.entity-not-in-list-wrangler"), null,
-                        messageProvider.get("messages.prefix"));
+                United.messenger().send(player, "mob-net.entity-not-in-list-wrangler");
                 return;
             } else {
                 event.setCancelled(true);
@@ -172,7 +160,7 @@ public class MobNetAbilities implements Listener {
             player.playSound(player.getLocation(), "ui.toast.in", 1.0f, 1.0f);
 
         } catch (Exception ex) {
-            player.sendMessage("§cError while trying to create Mob Net: " + ex.getMessage());
+            United.messenger().send(player, "mob-net.create-error", ex.getMessage());
             United.logger().error("Could not create mob net for " + player.getName() + ": " + ex);
             return;
         }
@@ -207,7 +195,8 @@ public class MobNetAbilities implements Listener {
             nbt.setLong("ulc_catchtime", System.currentTimeMillis());
         });
 
-        Component mobInfo = Component.text("Contains: ").color(NamedTextColor.BLUE);
+        String mobType = mob.getType().name().toLowerCase();
+        Component mobInfo = Utils.message(null, "mob-net.lore", mobType);
 
         // Set full Mob Net display info
         if (customName != null && !customName.isEmpty()) {
@@ -215,14 +204,8 @@ public class MobNetAbilities implements Listener {
             Pattern namePattern = Pattern.compile("\"extra\":\\[\"(.*?)\"\\]", Pattern.CASE_INSENSITIVE);
             Matcher matcher = namePattern.matcher(customName);
             if (matcher.find()) {
-                mobInfo = mobInfo
-                        .append(Component.text(matcher.group(1) + " (" + mob.getType().name().toLowerCase() + ")",
-                                NamedTextColor.GREEN));
-            } else {
-                mobInfo = mobInfo.append(Component.text(mob.getType().name().toLowerCase()));
+                mobInfo = Utils.message(null, "mob-net.lore-named", mobType, Component.text(matcher.group(1)));
             }
-        } else {
-            mobInfo = mobInfo.append(Component.text(mob.getType().name().toLowerCase()));
         }
 
         List<Component> mobInfoList = new ArrayList<>();
@@ -279,7 +262,7 @@ public class MobNetAbilities implements Listener {
             String capturedMobType = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_type"));
             EntityType capturedEntityType = resolveEntityType(capturedMobType);
             if (capturedEntityType == null) {
-                player.sendMessage("§cError reading type of captured mob!");
+                United.messenger().send(player, "mob-net.unknown-mob-type");
                 return;
             }
 
@@ -292,8 +275,7 @@ public class MobNetAbilities implements Listener {
 
                 var spawnLocation = spawnBlockLocation.add(0.5, 0.5, 0.5);
                 if (!LandsHook.isAllowed(player, spawnLocation, PermissionType.PLACE, capturedEntityType)) {
-                    Messenger.sendMessage(player, messageProvider.get("messages.no-release-permission"), null,
-                            messageProvider.get("messages.prefix"));
+                    United.messenger().send(player, "mob-net.no-release-permission");
                     return;
                 }
                 var newMob = player.getWorld().spawnEntity(spawnLocation, capturedEntityType);
@@ -338,7 +320,7 @@ public class MobNetAbilities implements Listener {
                 player.playSound(player.getLocation(), "ui.toast.out", 1.0f, 1.0f);
 
             } else {
-                player.sendMessage("§eThis is not a valid spawn location!");
+                United.messenger().send(player, "mob-net.invalid-spawn-location");
             }
 
         }

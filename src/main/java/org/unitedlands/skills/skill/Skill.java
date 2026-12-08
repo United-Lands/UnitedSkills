@@ -1,13 +1,11 @@
 package org.unitedlands.skills.skill;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.apache.commons.lang.WordUtils;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.Utils;
 
 public class Skill {
     private final Player player;
@@ -62,12 +60,11 @@ public class Skill {
     }
 
     public void sendActivationActionBar() {
-        String activationMessage = type.getActivationMessage();
-        if (activationMessage == null) {
-            activationMessage = getFormattedName() + " activated!";
+        if (type.hasActivationMessage()) {
+            Utils.sendActionBar(player, "skills.activation." + getName());
+        } else {
+            Utils.sendActionBar(player, "skills.activation.default", getFormattedName());
         }
-        player.sendActionBar(Component.text(activationMessage, NamedTextColor.GOLD)
-                .decoration(TextDecoration.BOLD, true));
     }
 
     public void sendActivationSound() {

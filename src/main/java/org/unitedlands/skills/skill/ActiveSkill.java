@@ -2,12 +2,12 @@ package org.unitedlands.skills.skill;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.UnitedLib;
+import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.events.SkillActivateEvent;
 
 import java.util.ArrayList;
@@ -33,8 +33,7 @@ public class ActiveSkill extends Skill {
         int durationTime = getDuration();
         long anyActiveMillis = timers.remainingAnyActiveMillis(player.getUniqueId());
         if (anyActiveMillis > 0) {
-            player.sendActionBar(Component
-                    .text(getFormattedName() + " is active for " + anyActiveMillis / 1000 + "s", NamedTextColor.RED));
+            Utils.sendActionBar(player, "skills.already-active", getFormattedName(), anyActiveMillis / 1000);
             player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1f, 1f);
             return false;
         }
@@ -54,9 +53,7 @@ public class ActiveSkill extends Skill {
 
 
     private void sendBossBar() {
-        final Component name = Component.text(getFormattedName() + ": ", NamedTextColor.YELLOW);
-        Component time = Component.text(getSecondsLeft() + "s", NamedTextColor.GOLD);
-        BossBar bossBar = BossBar.bossBar(name.append(time), 1, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
+        BossBar bossBar = BossBar.bossBar(bossBarTitle(), 1, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
         player.showBossBar(bossBar);
         Bukkit.getScheduler().runTaskTimer(getUnitedSkills(), task -> {
             if (bossBar.progress() <= 0.0) {
@@ -64,9 +61,13 @@ public class ActiveSkill extends Skill {
                 player.hideBossBar(bossBar);
                 return;
             }
-            bossBar.name(name.append(Component.text(getSecondsLeft() + "s", NamedTextColor.GOLD)));
+            bossBar.name(bossBarTitle());
             bossBar.progress(Math.max(0.0F, (float) getSecondsLeft() / getDuration()));
         }, 0, 20L);
+    }
+
+    private Component bossBarTitle() {
+        return Utils.message(player, "skills.bossbar", getFormattedName(), getSecondsLeft());
     }
 
     public int getCooldown() {
@@ -97,9 +98,7 @@ public class ActiveSkill extends Skill {
     }
 
     private void notifyOnCooldown() {
-        player.sendActionBar(Component
-                .text(getFormattedName() + " can be re-activated in " +
-                        getRemainingCooldownTime() + "s", NamedTextColor.RED));
+        Utils.sendActionBar(player, "skills.on-cooldown", getFormattedName(), getRemainingCooldownTime());
         player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1f, 1f);
     }
 

@@ -1,10 +1,8 @@
 package org.unitedlands.skills.commands.handlers;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -16,7 +14,7 @@ import org.unitedlands.classes.BaseCommandHandler;
 import org.unitedlands.interfaces.IMessageProvider;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.points.PointsManager;
-import org.unitedlands.utils.Messenger;
+import org.unitedlands.utils.United;
 
 public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
 
@@ -44,7 +42,7 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
     @Override
     public void handleCommand(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            send(sender, "messages.points-usage", null);
+            send(sender, "points.usage");
             return;
         }
 
@@ -53,13 +51,13 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
             player = Bukkit.getOfflinePlayer(args[0]);
         }
         if (player.getName() == null || (!player.isOnline() && !player.hasPlayedBefore())) {
-            send(sender, "messages.points-error-player-not-found", null);
+            send(sender, "points.player-not-found");
             return;
         }
 
         String jobName = args[1].toLowerCase(Locale.ROOT);
         if (!JOBS.contains(jobName)) {
-            send(sender, "messages.points-error-invalid-job", Map.of("job-name", args[1]));
+            send(sender, "points.invalid-job", args[1]);
             return;
         }
 
@@ -67,32 +65,26 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
         try {
             amount = Integer.parseInt(args[2]);
         } catch (NumberFormatException ex) {
-            send(sender, "messages.points-error-invalid-number", null);
+            send(sender, "points.invalid-number");
             return;
         }
         if (amount <= 0) {
-            send(sender, "messages.points-error-invalid-number", null);
+            send(sender, "points.invalid-number");
             return;
         }
 
         PointsManager pointsManager = plugin.getPointsManager();
         UUID uuid = player.getUniqueId();
-        Map<String, String> replacements = new HashMap<>();
-        replacements.put("player-name", player.getName());
-        replacements.put("job-name", jobName);
-        replacements.put("amount", String.valueOf(amount));
-        replacements.put("points", String.valueOf(amount));
-
         boolean applied = apply(pointsManager, uuid, jobName, amount);
-        if (!applied) {
-            replacements.put("current-points", String.valueOf(pointsManager.getPoints(uuid, jobName)));
+        if (applied) {
+            send(sender, successMessageKey(), amount, player.getName(), jobName);
+        } else {
+            send(sender, "points.not-enough", player.getName(), pointsManager.getPoints(uuid, jobName), jobName);
         }
         pointsManager.evictIfOffline(uuid);
-
-        send(sender, applied ? successMessageKey() : "messages.points-error-not-enough", replacements);
     }
 
-    private void send(CommandSender sender, String key, Map<String, String> replacements) {
-        Messenger.sendMessage(sender, messageProvider.get(key), replacements, messageProvider.get("messages.prefix"));
+    private void send(CommandSender sender, String key, Object... values) {
+        United.messenger().send(sender, key, values);
     }
 }

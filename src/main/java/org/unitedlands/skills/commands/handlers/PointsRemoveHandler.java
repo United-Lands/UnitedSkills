@@ -19,6 +19,6 @@ public class PointsRemoveHandler extends PointsHandler {
 
     @Override
     protected String successMessageKey() {
-        return "messages.points-removed";
+        return "points.removed";
     }
 }

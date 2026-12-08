@@ -20,6 +20,6 @@ public class PointsAddHandler extends PointsHandler {
 
     @Override
     protected String successMessageKey() {
-        return "messages.points-added";
+        return "points.added";
     }
 }

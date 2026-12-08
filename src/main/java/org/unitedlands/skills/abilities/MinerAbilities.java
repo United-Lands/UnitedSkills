@@ -1,7 +1,5 @@
 package org.unitedlands.skills.abilities;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -139,7 +137,7 @@ public class MinerAbilities implements Listener {
                     block.getLocation().createExplosion(player, getPyrotechnicsPower(player), false, true);
                     damagePickaxe(mainHand, 10 + (blastMining.getLevel()) * 3);
                 } else {
-                    player.sendActionBar(Component.text("You must have TNT to use Blast Mining!", NamedTextColor.RED));
+                    Utils.sendActionBar(player, "miner.blast-mining-no-tnt");
                     player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1, 1);
                 }
             }

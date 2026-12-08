@@ -1,0 +1,55 @@
+reload: "<success>Config reloaded.</success>"
+
+points:
+  usage: "<body>Usage: <label>/points \\<add | remove> \\<player> \\<job> \\<amount></label></body>"
+  player-not-found: "<error>Player not found.</error>"
+  invalid-number: "<error>Invalid number format.</error>"
+  # {1} = the job name that was entered
+  invalid-job: "<error>Unknown job <label>{1}</label>. Valid jobs: farmer, hunter, woodcutter, fisherman, digger, miner, brewer.</error>"
+  # {1} = player, {2} = current points, {3} = job
+  not-enough: "<error><label>{1}</label> only has <label>{2}</label> points in job <label>{3}</label>.</error>"
+  # {1} = amount, {2} = player, {3} = job
+  added: "<success>Added <label>{1}</label> points to <label>{2}</label> in job <label>{3}</label>.</success>"
+  removed: "<success>Removed <label>{1}</label> points from <label>{2}</label> in job <label>{3}</label>.</success>"
+
+skills:
+  not-allowed-here: "<error>You don't have permission to use this skill here!</error>"
+  # {1} = skill name, {2} = seconds left
+  already-active: "<error>{1} is active for {2}s</error>"
+  on-cooldown: "<error>{1} can be re-activated in {2}s</error>"
+  bossbar: "<label>{1}:</label> <highlight>{2}s</highlight>"
+  activation:
+    # {1} = skill name; used by every skill without its own message below
+    default: "<highlight><bold>{1} activated!</bold></highlight>"
+    retriever: "<highlight><bold>Arrow Retrieved!</bold></highlight>"
+    piercing: "<highlight><bold>Piercing Strike!</bold></highlight>"
+    critical-hit: "<highlight><bold>Critical Hit!</bold></highlight>"
+    counter-attack: "<highlight><bold>Attack Parried!</bold></highlight>"
+    stun: "<highlight><bold>Enemy Stunned!</bold></highlight>"
+    leatherworking: "<highlight><bold>Dragon Scale collected!</bold></highlight>"
+    rare-catch: "<highlight><bold>Rare fish caught!</bold></highlight>"
+    mineral-finder: "<highlight><bold>Rare mineral found!</bold></highlight>"
+
+brewer:
+  exposure-therapy-success: "<success>Your exposure therapy skill has saved you from the negative effects of a potion!</success>"
+  assisted-healing-success: "<success>Your assisted healing skill has granted you more health!</success>"
+
+miner:
+  blast-mining-no-tnt: "<error>You must have TNT to use Blast Mining!</error>"
+
+mob-net:
+  must-be-hunter: "<error>You must be a hunter to use this mob net!</error>"
+  must-be-farmer: "<error>You must be a farmer to use this mob net!</error>"
+  must-have-trafficker: "<error>You must have the <label>Trafficker Skill</label> to use this item!</error>"
+  must-have-wrangler: "<error>You must have the <label>Wrangler Skill</label> to use this item!</error>"
+  entity-not-in-list-trafficker: "<error>This mob is not on the list of allowed mobs for the <label>Trafficker Skill</label>!</error>"
+  entity-not-in-list-wrangler: "<error>This mob is not on the list of allowed mobs for the <label>Wrangler Skill</label>!</error>"
+  no-catch-permission: "<error>You don't have permission to catch mobs here!</error>"
+  no-release-permission: "<error>You don't have permission to release mobs here!</error>"
+  # {1} = error details
+  create-error: "<error>Error while trying to create Mob Net: {1}</error>"
+  unknown-mob-type: "<error>Error reading type of captured mob!</error>"
+  invalid-spawn-location: "<warn>This is not a valid spawn location!</warn>"
+  # Item lore of a full mob net. {1} = mob type, {2} = the mob's custom name
+  lore: "<body>Contains: <label>{1}</label></body>"
+  lore-named: "<body>Contains: <label>{2}</label> ({1})</body>"

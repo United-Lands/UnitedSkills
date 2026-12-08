@@ -5,6 +5,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.unitedlands.interfaces.IMessageProvider;
+import org.unitedlands.registrars.messages.UnitedMessagesRegistrar;
 import org.unitedlands.skills.abilities.*;
 import org.unitedlands.skills.commands.PointsCommand;
 import org.unitedlands.skills.commands.UnitedSkillsCommand;
@@ -32,6 +33,7 @@ public final class UnitedSkills extends JavaPlugin {
 
         // Ensure config exists before building the managers that read it.
         saveDefaultConfig();
+        UnitedMessagesRegistrar.registerAll(this);
 
         messageProvider = new MessageProvider(getConfig());
 
@@ -56,6 +58,7 @@ public final class UnitedSkills extends JavaPlugin {
         if (pointsManager != null) {
             pointsManager.shutdown();
         }
+        UnitedMessagesRegistrar.unregisterAll(this);
     }
 
     private void registerCommands() {
@@ -73,7 +76,7 @@ public final class UnitedSkills extends JavaPlugin {
         final HunterAbilities hunterAbilities = new HunterAbilities(this);
         final Listener[] listeners = {
                 new JobsListener(this),
-                new BrewerAbilities(this, messageProvider),
+                new BrewerAbilities(this),
                 new FarmerAbilities(this),
                 hunterAbilities,
                 new DiggerAbilities(this),
@@ -81,7 +84,7 @@ public final class UnitedSkills extends JavaPlugin {
                 new FishermanAbilities(this),
                 new MinerAbilities(this),
                 new MasterworkListener(this),
-                new MobNetAbilities(this, messageProvider),
+                new MobNetAbilities(this),
                 new JobLevelUpEvent(this.permissions),
                 new PlayerJoinServerEvent(this.permissions),
                 new UnitedLandsEventsListeners()

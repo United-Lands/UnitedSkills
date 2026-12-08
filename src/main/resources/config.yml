@@ -860,25 +860,4 @@ permissions:
 # |                   Messages                  | #
 # +---------------------------------------------+ #
 ###################################################
-
-messages:
-  reload: "<green>Config reloaded</green>"
-  points-usage: "Usage: /points <add | remove> <player> <job> <amount>"
-  points-error-player-not-found: "<red>Player not found."
-  points-error-invalid-number: "<red>Invalid number format."
-  points-error-invalid-job: "<red>Unknown job <yellow>{job-name}</yellow>. Valid jobs: farmer, hunter, woodcutter, fisherman, digger, miner, brewer."
-  points-error-not-enough: "<red><yellow>{player-name}</yellow> only has <yellow>{current-points}</yellow> points in job <yellow>{job-name}</yellow>."
-  points-added: "<dark_green>Added <yellow>{amount}</yellow> points to <yellow>{player-name}<yellow> in job <yellow>{job-name}</yellow></dark_green>"
-  points-removed: "<dark_red>Removed <yellow>{amount}</yellow> points to <yellow>{player-name}<yellow> in job <yellow>{job-name}</yellow></dark_red>"
-  no-permission: "You do not have permission to execute this command!"
-  must-be-hunter: "<red>You must be a hunter to use this mob net!"
-  must-be-farmer: "<red>You must be a farmer to use this mob net!"
-  must-have-trafficker: "<red>You must have the <yellow>Trafficker Skill<red> to use this item!"
-  must-have-wrangler: "<red>You must have the <yellow>Wrangler Skill<red> to use this item!"
-  entity-not-in-list-trafficker: "<red>This mob is not on the list of allowed mobs for the <yellow>Trafficker Skill<red>!"
-  entity-not-in-list-wrangler: "<red>This mob is not on the list of allowed mobs for the <yellow>Wrangler Skill<red>!"
-  no-catch-permission: "<red>You don't have permission to catch mobs here!"
-  no-release-permission: "<red>You don't have permission to release mobs here!"
-  skill-not-allowed-here: "<red>You don't have permission to use this skill here!"
-  exposure-therapy-success: "<yellow>Your exposure therapy skill has saved you from the negative effects of a potion!"
-  assisted-healing-success: "<green>Your assisted healing skill has granted you more health!"
+# Messages are configured in messages/en.yml.

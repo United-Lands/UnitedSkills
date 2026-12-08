@@ -4,6 +4,8 @@ import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.container.JobProgression;
 import com.gamingmesh.jobs.container.JobsPlayer;
 
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -13,7 +15,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.skills.skill.ActiveSkill;
-import org.unitedlands.utils.Messenger;
+import org.unitedlands.utils.United;
 
 
 public class Utils {
@@ -100,8 +102,22 @@ public class Utils {
     }
 
     public static void notifyNotAllowedHere(Player player) {
-        var messageProvider = UnitedSkills.getInstance().getMessageProvider();
-        player.sendActionBar(Messenger.getMessage(messageProvider.get("messages.skill-not-allowed-here")));
+        sendActionBar(player, "skills.not-allowed-here");
+    }
+
+    public static Component message(Audience target, String key, Object... values) {
+        Component component = United.miniMessage().get().deserialize(United.messenger().get(target, key, values));
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] instanceof Component value) {
+                String placeholder = "{" + (i + 1) + "}";
+                component = component.replaceText(builder -> builder.matchLiteral(placeholder).replacement(value));
+            }
+        }
+        return component;
+    }
+
+    public static void sendActionBar(Player player, String key, Object... values) {
+        player.sendActionBar(message(player, key, values));
     }
 
     public static Jobs getJobs() {
