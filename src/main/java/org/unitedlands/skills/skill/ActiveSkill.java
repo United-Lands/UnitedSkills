@@ -5,18 +5,18 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.events.SkillActivateEvent;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 
 public class ActiveSkill extends Skill {
+    private static final List<String> MASTERWORK_SET = List.of(
+            "masterwork_sword", "masterwork_pickaxe", "masterwork_axe", "masterwork_shovel", "masterwork_hoe");
     private final Player player;
     private final SkillTimers timers;
 
@@ -86,17 +86,15 @@ public class ActiveSkill extends Skill {
     }
 
     private boolean hasFullMasterworkSet() {
-        ArrayList<ItemStack> masterworkSet = new ArrayList<>();
         var itemFactory = UnitedLib.getInstance().getItemFactory();
-
-        masterworkSet.add(itemFactory.getItemStack("masterwork_sword", 1));
-        masterworkSet.add(itemFactory.getItemStack("masterwork_pickaxe", 1));
-        masterworkSet.add(itemFactory.getItemStack("masterwork_axe", 1));
-        masterworkSet.add(itemFactory.getItemStack("masterwork_shovel", 1));
-        masterworkSet.add(itemFactory.getItemStack("masterwork_hoe", 1));
-
-        List<ItemStack> inventoryContents = Arrays.stream(player.getInventory().getContents()).toList();
-        return new HashSet<>(inventoryContents).containsAll(masterworkSet);
+        Inventory inventory = player.getInventory();
+        for (String id : MASTERWORK_SET) {
+            ItemStack item = itemFactory.getItemStack(id, 1);
+            if (item == null || !itemFactory.isItemInInventory(inventory, item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int getDuration() {
