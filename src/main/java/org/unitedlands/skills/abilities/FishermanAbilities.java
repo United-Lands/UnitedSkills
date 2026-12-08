@@ -119,28 +119,25 @@ public class FishermanAbilities implements Listener {
         player.setVelocity(player.getLocation().getDirection().multiply(0.2 * level));
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAnglerFish(PlayerFishEvent event) {
+        if (event.getState() != PlayerFishEvent.State.FISHING) {
+            return;
+        }
         var player = event.getPlayer();
         if (!isFisherman(player)) {
             return;
         }
         Skill angler = new Skill(player, SkillType.ANGLER);
-        if (angler.getLevel() == 0) {
+        int level = angler.getLevel();
+        if (level == 0) {
             return;
         }
-
-        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> {
-            FishHook hook = event.getHook();
-            // decrease wait time by 30% for every level in angler
-            int waitTime = (int) (hook.getWaitTime() * (1 - (angler.getLevel() * 0.3)));
-            if (angler.getLevel() == 3) {
-                // Decrease it by 80% for level 3.
-                waitTime = (int) (hook.getWaitTime() * 0.2);
-            }
-
-            event.getHook().setWaitTime(waitTime - 20);
-        }, 20);
+        double multiplier = level >= 3 ? 0.2 : 1 - (level * 0.3);
+        FishHook hook = event.getHook();
+        int minWaitTime = (int) Math.round(hook.getMinWaitTime() * multiplier);
+        int maxWaitTime = Math.max(minWaitTime, (int) Math.round(hook.getMaxWaitTime() * multiplier));
+        hook.setWaitTime(minWaitTime, maxWaitTime);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
