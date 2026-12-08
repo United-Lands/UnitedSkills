@@ -7,7 +7,6 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.classes.BaseCommandHandler;
 import org.unitedlands.interfaces.IMessageProvider;
 import org.unitedlands.skills.UnitedSkills;
-import org.unitedlands.skills.skill.SkillFile;
 import org.unitedlands.utils.Messenger;
 
 public class ReloadHandler extends BaseCommandHandler<UnitedSkills> {
@@ -26,9 +25,8 @@ public class ReloadHandler extends BaseCommandHandler<UnitedSkills> {
 
         plugin.reloadConfig();
         plugin.getMessageProvider().reload(plugin.getConfig());
-
-        SkillFile skillFile = new SkillFile(plugin);
-        skillFile.reloadConfig();
+        plugin.getPermissionsManager().reload(plugin.getConfig());
+        plugin.getSkillFile().reloadConfig();
 
         Messenger.sendMessage(sender, messageProvider.get("messages.reload"), null,
                 messageProvider.get("messages.prefix"));

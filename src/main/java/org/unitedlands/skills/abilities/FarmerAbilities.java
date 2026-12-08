@@ -37,7 +37,6 @@ import org.unitedlands.skills.skill.SkillType;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
@@ -48,7 +47,6 @@ public class FarmerAbilities implements Listener {
     private final HashMap<UUID, Long> cooldowns = new HashMap<>();
     private final HashMap<UUID, Long> durations = new HashMap<>();
     TownyAPI towny = TownyAPI.getInstance();
-    private Player player;
 
     public FarmerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -56,8 +54,8 @@ public class FarmerAbilities implements Listener {
 
     @EventHandler
     public void onGreenThumbActivate(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isFarmer()) {
+        Player player = event.getPlayer();
+        if (!isFarmer(player)) {
             return;
         }
         ActiveSkill skill = new ActiveSkill(player, SkillType.GREEN_THUMB, cooldowns, durations);
@@ -69,8 +67,8 @@ public class FarmerAbilities implements Listener {
     @EventHandler
     public void onCropPlant(BlockPlaceEvent event) {
 
-        player = event.getPlayer();
-        if (!isFarmer()) {
+        Player player = event.getPlayer();
+        if (!isFarmer(player)) {
             return;
         }
 
@@ -105,8 +103,8 @@ public class FarmerAbilities implements Listener {
 
     @EventHandler
     public void onEntityInteract(PlayerInteractAtEntityEvent event) {
-        player = event.getPlayer();
-        if (!isFarmer()) {
+        Player player = event.getPlayer();
+        if (!isFarmer(player)) {
             return;
         }
         Skill skill = new Skill(player, SkillType.FUNGAL);
@@ -123,19 +121,19 @@ public class FarmerAbilities implements Listener {
         ItemStack offhandItem = player.getInventory().getItemInOffHand();
         ItemStack handItem = player.getInventory().getItemInMainHand();
 
-        if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness()) {
+        if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness(player)) {
             Location location = entity.getLocation();
             sendMushroomParticles(entity.getLocation());
             entity.remove();
             entity.getWorld().spawnEntity(location, EntityType.MOOSHROOM);
-            runFungalSkill(offhandItem, handItem);
+            runFungalSkill(player, offhandItem, handItem);
         }
     }
 
     @EventHandler
     public void onBlockInteract(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isFarmer()) {
+        Player player = event.getPlayer();
+        if (!isFarmer(player)) {
             return;
         }
         Skill fungal = new Skill(player, SkillType.FUNGAL);
@@ -152,16 +150,16 @@ public class FarmerAbilities implements Listener {
         ItemStack offhandItem = player.getInventory().getItemInOffHand();
         ItemStack handItem = player.getInventory().getItemInMainHand();
         if (block.getType().equals(Material.GRASS_BLOCK) || block.getType().equals(Material.DIRT)) {
-            if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness()) {
+            if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness(player)) {
                 event.setCancelled(true);
                 sendMushroomParticles(block.getLocation());
                 block.setType(Material.MYCELIUM);
-                runFungalSkill(offhandItem, handItem);
+                runFungalSkill(player, offhandItem, handItem);
             }
         }
     }
 
-    private void runFungalSkill(ItemStack offhandItem, ItemStack handItem) {
+    private void runFungalSkill(Player player, ItemStack offhandItem, ItemStack handItem) {
         if (offhandItem.getAmount() > 1) {
             offhandItem.setAmount(offhandItem.getAmount() - 1);
             player.getInventory().setItemInOffHand(offhandItem);
@@ -194,17 +192,16 @@ public class FarmerAbilities implements Listener {
         } else return offhandItemType.equals(Material.BROWN_MUSHROOM) && handItemType.equals(Material.RED_MUSHROOM);
     }
 
-    private boolean isInOwnTownOrWilderness() {
+    private boolean isInOwnTownOrWilderness(Player player) {
         Resident resident = towny.getResident(player);
         Location location = player.getLocation();
         if (towny.isWilderness(location)) {
             return true;
         }
-        Town town = Objects.requireNonNull(towny.getTownBlock(location)).getTownOrNull();
+        Town town = towny.getTown(location);
         TextComponent canOnlyUseInTown = Component.text("You can only use this skill in your town!", NamedTextColor.RED);
 
-        assert resident != null;
-        if (resident.getTownOrNull() == null) {
+        if (resident == null || town == null || resident.getTownOrNull() == null) {
             player.sendActionBar(canOnlyUseInTown);
             return false;
         }
@@ -217,11 +214,11 @@ public class FarmerAbilities implements Listener {
     @EventHandler
     public void onItemConsume(PlayerItemConsumeEvent event) {
         ItemStack item = event.getItem();
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (!isPlantFood(item.getType())) {
             return;
         }
-        if (!isFarmer()) {
+        if (!isFarmer(player)) {
             return;
         }
         Skill vegetarian = new Skill(player, SkillType.VEGETARIAN);
@@ -238,11 +235,11 @@ public class FarmerAbilities implements Listener {
     @EventHandler
     public void onCropBreak(BlockBreakEvent event) {
         Material material = event.getBlock().getType();
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (!isCrop(material)) {
             return;
         }
-        if (!isFarmer()) {
+        if (!isFarmer(player)) {
             return;
         }
         ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, cooldowns, durations);
@@ -280,11 +277,11 @@ public class FarmerAbilities implements Listener {
     @EventHandler
     public void onCropDrop(BlockDropItemEvent event) {
         @NotNull Material material = event.getBlockState().getType();
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (!isCrop(material)) {
             return;
         }
-        if (!isFarmer()) {
+        if (!isFarmer(player)) {
             return;
         }
 
@@ -335,7 +332,7 @@ public class FarmerAbilities implements Listener {
         return configuration.getStringList("plant-foods").contains(material.toString());
     }
 
-    private boolean isFarmer() {
+    private boolean isFarmer(Player player) {
         return Utils.isInJob(player, "Farmer");
     }
 

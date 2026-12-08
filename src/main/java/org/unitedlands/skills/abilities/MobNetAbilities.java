@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -43,7 +44,6 @@ public class MobNetAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
     private final MessageProvider messageProvider;
-    private Player player;
 
     public MobNetAbilities(UnitedSkills unitedSkills, MessageProvider messageProvider) {
         this.unitedSkills = unitedSkills;
@@ -69,7 +69,7 @@ public class MobNetAbilities implements Listener {
         if (event.getRightClicked() instanceof Player)
             return;
 
-        player = event.getPlayer();
+        Player player = event.getPlayer();
 
         var mob = (LivingEntity) event.getRightClicked();
 
@@ -96,12 +96,12 @@ public class MobNetAbilities implements Listener {
         if (!isHostileMobNet && !isPassiveMobNet)
             return;
 
-        if (isHostileMobNet && !isHunter()) {
+        if (isHostileMobNet && !isHunter(player)) {
             Messenger.sendMessage(player, messageProvider.get("messages.must-be-hunter"), null,
                     messageProvider.get("messages.prefix"));
             return;
         }
-        if (isPassiveMobNet && !isFarmer()) {
+        if (isPassiveMobNet && !isFarmer(player)) {
             Messenger.sendMessage(player, messageProvider.get("messages.must-be-farmer"), null,
                     messageProvider.get("messages.prefix"));
             return;
@@ -124,7 +124,7 @@ public class MobNetAbilities implements Listener {
                         if (!resident.hasTown() || (resident.hasTown() && !resident.getTownOrNull().equals(town))) {
                             var trustList = town.getTrustedResidents();
                             if (!trustList.contains(resident)) {
-                                Messenger.sendMessage(player, messageProvider.get("messages.no-catch-permission-town"),
+                                Messenger.sendMessage(player, messageProvider.get("messages.no-catch-permission"),
                                         null, messageProvider.get("messages.prefix"));
                                 return;
                             }
@@ -134,7 +134,7 @@ public class MobNetAbilities implements Listener {
             }
         }
 
-        if (isHostileMobNet && isHunter()) {
+        if (isHostileMobNet && isHunter(player)) {
             Skill trafficker = new Skill(player, SkillType.TRAFFICKER);
             if (trafficker.getLevel() == 0) {
                 Messenger.sendMessage(player, messageProvider.get("messages.must-have-trafficker"), null,
@@ -148,12 +148,12 @@ public class MobNetAbilities implements Listener {
                 return;
             } else {
                 event.setCancelled(true);
-                catchMob("hostile", itemInHand, mob);
+                catchMob(player, "hostile", itemInHand, mob);
             }
 
         }
 
-        if (isPassiveMobNet && isFarmer()) {
+        if (isPassiveMobNet && isFarmer(player)) {
             Skill wrangler = new Skill(player, SkillType.WRANGLER);
             if (wrangler.getLevel() == 0) {
                 Messenger.sendMessage(player, messageProvider.get("messages.must-have-wrangler"), null,
@@ -167,12 +167,12 @@ public class MobNetAbilities implements Listener {
                 return;
             } else {
                 event.setCancelled(true);
-                catchMob("passive", itemInHand, mob);
+                catchMob(player, "passive", itemInHand, mob);
             }
         }
     }
 
-    private void catchMob(String type, ItemStack itemInHand, LivingEntity mob) {
+    private void catchMob(Player player, String type, ItemStack itemInHand, LivingEntity mob) {
         int currentAmount = itemInHand.getAmount();
         if (currentAmount > 1) {
             itemInHand.setAmount(currentAmount - 1);
@@ -230,7 +230,7 @@ public class MobNetAbilities implements Listener {
         Component mobInfo = Component.text("Contains: ").color(NamedTextColor.BLUE);
 
         // Set full Mob Net display info
-        if (customName != null && customName != "") {
+        if (customName != null && !customName.isEmpty()) {
             // Try to extract the custom name from the JSON string
             Pattern namePattern = Pattern.compile("\"extra\":\\[\"(.*?)\"\\]", Pattern.CASE_INSENSITIVE);
             Matcher matcher = namePattern.matcher(customName);
@@ -263,7 +263,7 @@ public class MobNetAbilities implements Listener {
 
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK || event.getAction() == Action.RIGHT_CLICK_AIR) {
 
-            player = event.getPlayer();
+            Player player = event.getPlayer();
             var itemInHand = player.getInventory().getItemInMainHand();
             if (itemInHand == null)
                 return;
@@ -291,12 +291,14 @@ public class MobNetAbilities implements Listener {
             // Calculate spawn position
             Location eyeLocation = player.getEyeLocation();
             Vector direction = eyeLocation.getDirection();
-            Location spawnBlockLocation = player.getTargetBlockExact(6) != null
-                    ? player.getTargetBlockExact(10).getLocation().add(0, 1, 0)
+            Block targetBlock = player.getTargetBlockExact(6);
+            Location spawnBlockLocation = targetBlock != null
+                    ? targetBlock.getLocation().add(0, 1, 0)
                     : eyeLocation.add(direction.multiply(6));
 
             String capturedMobType = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_type"));
-            if (capturedMobType == null || capturedMobType == "") {
+            EntityType capturedEntityType = resolveEntityType(capturedMobType);
+            if (capturedEntityType == null) {
                 player.sendMessage("§cError reading type of captured mob!");
                 return;
             }
@@ -309,7 +311,7 @@ public class MobNetAbilities implements Listener {
                     return;
 
                 var spawnLocation = spawnBlockLocation.add(0.5, 0.5, 0.5);
-                var newMob = player.getWorld().spawnEntity(spawnLocation, EntityType.valueOf(capturedMobType));
+                var newMob = player.getWorld().spawnEntity(spawnLocation, capturedEntityType);
 
                 String customName = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_customName"));
                 Integer age = NBT.get(itemInHand, nbt -> (Integer) nbt.getInteger("ulc_age"));
@@ -321,15 +323,15 @@ public class MobNetAbilities implements Listener {
                 Byte tame = NBT.get(itemInHand, nbt -> (Byte) nbt.getByte("ulc_tame"));
 
                 NBT.modify(newMob, nbt -> {
-                    if (customName != null && customName != "")
+                    if (customName != null && !customName.isEmpty())
                         nbt.setString("CustomName", customName);
                     if (age != null)
                         nbt.setInteger("Age", age);
-                    if (variant != null && variant != "")
+                    if (variant != null && !variant.isEmpty())
                         nbt.setString("variant", variant);
                     if (variant2 != null)
                         nbt.setInteger("Variant", variant2);
-                    if (mtype != null && mtype != "")
+                    if (mtype != null && !mtype.isEmpty())
                         nbt.setString("Type", mtype);
                     if (collarColor != null)
                         nbt.setByte("CollarColor", collarColor);
@@ -357,11 +359,27 @@ public class MobNetAbilities implements Listener {
         }
     }
 
-    private boolean isHunter() {
+    private EntityType resolveEntityType(String name) {
+        if (name == null || name.isEmpty()) {
+            return null;
+        }
+        String resolved = switch (name) {
+            case "MUSHROOM_COW" -> "MOOSHROOM";
+            case "SNOWMAN" -> "SNOW_GOLEM";
+            default -> name;
+        };
+        try {
+            return EntityType.valueOf(resolved);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private boolean isHunter(Player player) {
         return Utils.isInJob(player, "Hunter");
     }
 
-    private boolean isFarmer() {
+    private boolean isFarmer(Player player) {
         return Utils.isInJob(player, "Farmer");
     }
 

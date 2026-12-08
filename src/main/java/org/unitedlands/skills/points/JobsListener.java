@@ -1,10 +1,11 @@
 package org.unitedlands.skills.points;
 
-import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.api.JobsLevelUpEvent;
 import com.gamingmesh.jobs.api.JobsPrePaymentEvent;
 import com.gamingmesh.jobs.container.JobProgression;
 import com.gamingmesh.jobs.container.JobsPlayer;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -14,7 +15,6 @@ import org.unitedlands.skills.UnitedSkills;
 public class JobsListener implements Listener {
 
     private final UnitedSkills unitedSkills;
-    private Player player;
 
     public JobsListener(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -22,7 +22,7 @@ public class JobsListener implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         PlayerConfiguration playerConfiguration = new PlayerConfiguration(unitedSkills, player);
 
         if (!player.hasPlayedBefore()) {
@@ -34,10 +34,11 @@ public class JobsListener implements Listener {
 
     @EventHandler
     public void onJobLevelUp(JobsLevelUpEvent event) {
-        player = event.getPlayer().getPlayer();
+        JobsPlayer jobsPlayer = event.getPlayer();
+        OfflinePlayer player = Bukkit.getOfflinePlayer(jobsPlayer.getUniqueId());
         PlayerConfiguration playerConfiguration = new PlayerConfiguration(unitedSkills, player);
         String name = event.getJob().getName();
-        if (name.equals("Hunter") && getJobsLevel(name) % 5 == 0) {
+        if (name.equals("Hunter") && getJobsLevel(jobsPlayer, name) % 5 == 0) {
             playerConfiguration.increaseJobPoints(name, 2);
             return;
         }
@@ -60,8 +61,7 @@ public class JobsListener implements Listener {
         }
     }
 
-    private int getJobsLevel(String jobName) {
-        JobsPlayer jobsPlayer = Jobs.getPlayerManager().getJobsPlayer(player.getPlayer());
+    private int getJobsLevel(JobsPlayer jobsPlayer, String jobName) {
         if (jobsPlayer == null) {
             return 0;
         }

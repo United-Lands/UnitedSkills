@@ -5,7 +5,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -14,20 +13,18 @@ import org.unitedlands.skills.events.SkillActivateEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class ActiveSkill extends Skill {
-    static FileConfiguration config;
+    private static final Map<SkillType, Map<UUID, Long>> skillDurations = new EnumMap<>(SkillType.class);
     Player player = getPlayer();
     private HashMap<UUID, Long> cooldowns = null;
     private HashMap<UUID, Long> activeDurations = null;
-
-    static {
-        config = getConfig();
-    }
 
     public ActiveSkill(Player player, SkillType type) {
         super(player, type);
@@ -45,9 +42,9 @@ public class ActiveSkill extends Skill {
     public boolean activate() {
         int cooldownTime = getCooldown();
         int durationTime = getDuration();
-        if (isActive()) {
+        if (isAnySkillActive()) {
             player.sendActionBar(Component
-                    .text(getFormattedName() + " is active for " + getSecondsLeft() + "s", NamedTextColor.RED));
+                    .text(getFormattedName() + " is active for " + getSecondsLeft(activeDurations) + "s", NamedTextColor.RED));
             player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1f, 1f);
             return false;
         }
@@ -61,6 +58,7 @@ public class ActiveSkill extends Skill {
             return false;
         notifyActivation();
         addTime(durationTime, activeDurations);
+        addTime(durationTime, skillDurations.computeIfAbsent(getType(), t -> new HashMap<>()));
         addTime(cooldownTime, cooldowns);
         sendBossBar();
         return true;
@@ -84,7 +82,7 @@ public class ActiveSkill extends Skill {
     }
 
     public int getCooldown() {
-        int cooldown = config.getInt("skills." + getName() + "." + getLevel() + "." + "cooldown");
+        int cooldown = getConfig().getInt("skills." + getName() + "." + getLevel() + "." + "cooldown");
         if (hasFullMasterworkSet()) {
             // reduce by 10% if they have the full set.
             cooldown = (int) Math.floor(cooldown * 0.9);
@@ -107,7 +105,7 @@ public class ActiveSkill extends Skill {
     }
 
     public int getDuration() {
-        return config.getInt("skills." + getName() + "." + getLevel() + "." + "duration");
+        return getConfig().getInt("skills." + getName() + "." + getLevel() + "." + "duration");
     }
 
     private void notifyOnCooldown() {
@@ -117,7 +115,7 @@ public class ActiveSkill extends Skill {
         player.playSound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1f, 1f);
     }
 
-    private void addTime(int time, HashMap<UUID, Long> map) {
+    private void addTime(int time, Map<UUID, Long> map) {
         @NotNull UUID uuid = player.getUniqueId();
         map.put(uuid, System.currentTimeMillis() + (time * 1000L));
     }
@@ -130,10 +128,16 @@ public class ActiveSkill extends Skill {
     }
 
     public long getSecondsLeft() {
-        if (player == null)
+        return getSecondsLeft(skillDurations.get(getType()));
+    }
+
+    private long getSecondsLeft(Map<UUID, Long> durations) {
+        if (player == null || durations == null)
             return 0;
-        UUID uuid = player.getUniqueId();
-        return (activeDurations.get(uuid) - System.currentTimeMillis()) / 1000;
+        Long end = durations.get(player.getUniqueId());
+        if (end == null)
+            return 0;
+        return Math.max(0, (end - System.currentTimeMillis()) / 1000);
     }
 
     public boolean isOnCooldown() {
@@ -142,6 +146,14 @@ public class ActiveSkill extends Skill {
     }
 
     public boolean isActive() {
+        Map<UUID, Long> durations = skillDurations.get(getType());
+        if (durations == null)
+            return false;
+        Long end = durations.get(player.getUniqueId());
+        return end != null && end > System.currentTimeMillis();
+    }
+
+    private boolean isAnySkillActive() {
         UUID uuid = player.getUniqueId();
         return activeDurations.containsKey(uuid) && activeDurations.get(uuid) > System.currentTimeMillis();
     }

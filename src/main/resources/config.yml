@@ -866,6 +866,8 @@ messages:
   points-usage: "Usage: /points <add | remove> <player> <job> <amount>"
   points-error-player-not-found: "<red>Player not found."
   points-error-invalid-number: "<red>Invalid number format."
+  points-error-invalid-job: "<red>Unknown job <yellow>{job-name}</yellow>. Valid jobs: farmer, hunter, woodcutter, fisherman, digger, miner, brewer."
+  points-error-not-enough: "<red><yellow>{player-name}</yellow> only has <yellow>{current-points}</yellow> points in job <yellow>{job-name}</yellow>."
   points-added: "<dark_green>Added <yellow>{amount}</yellow> points to <yellow>{player-name}<yellow> in job <yellow>{job-name}</yellow></dark_green>"
   points-removed: "<dark_red>Removed <yellow>{amount}</yellow> points to <yellow>{player-name}<yellow> in job <yellow>{job-name}</yellow></dark_red>"
   no-permission: "You do not have permission to execute this command!"

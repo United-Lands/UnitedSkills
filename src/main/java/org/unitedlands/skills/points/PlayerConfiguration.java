@@ -87,14 +87,15 @@ public class PlayerConfiguration {
         saveConfig(configuration);
     }
 
-    public void decreaseJobPoints(String jobName, int amount) {
+    public boolean decreaseJobPoints(String jobName, int amount) {
         FileConfiguration configuration = getFileConfiguration();
         int newPoints = getJobPoints(jobName) - amount;
         if (newPoints < 0) {
-            return;
+            return false;
         }
         configuration.set(jobName.toLowerCase() + "-points", newPoints);
         saveConfig(configuration);
+        return true;
     }
 
     public int getJobPoints(String jobName) {

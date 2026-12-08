@@ -1,6 +1,5 @@
 package org.unitedlands.skills.skill;
 
-import com.google.common.base.Charsets;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -9,12 +8,10 @@ import org.unitedlands.skills.UnitedSkills;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 
 public class SkillFile {
     private final UnitedSkills unitedSkills;
-    private FileConfiguration skillsConfig;
+    private FileConfiguration skillsConfig = new YamlConfiguration();
 
     public SkillFile(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -26,34 +23,22 @@ public class SkillFile {
             skillsFile.getParentFile().mkdirs();
             unitedSkills.saveResource("skills.yml", false);
         }
-        skillsConfig = new YamlConfiguration();
-        try {
-            skillsConfig.load(skillsFile);
-        } catch (IOException | InvalidConfigurationException e) {
-            e.printStackTrace();
-        }
+        reloadConfig();
     }
 
-    public  FileConfiguration getSkillsConfig() {
-        File skillsFile = getSkillsFile();
-        skillsConfig = new YamlConfiguration();
-        try {
-            skillsConfig.load(skillsFile);
-        } catch (IOException | InvalidConfigurationException e) {
-            e.printStackTrace();
-        }
+    public FileConfiguration getSkillsConfig() {
         return skillsConfig;
     }
 
     public void reloadConfig() {
-        FileConfiguration newConfig = YamlConfiguration.loadConfiguration(getSkillsFile());
-
-        final InputStream defConfigStream = unitedSkills.getResource("skills.yml");
-        if (defConfigStream == null) {
+        FileConfiguration newConfig = new YamlConfiguration();
+        try {
+            newConfig.load(getSkillsFile());
+        } catch (IOException | InvalidConfigurationException e) {
+            unitedSkills.getLogger().severe("Could not load skills.yml, keeping the previous values: " + e.getMessage());
             return;
         }
-
-        newConfig.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(defConfigStream, Charsets.UTF_8)));
+        skillsConfig = newConfig;
     }
 
     @NotNull

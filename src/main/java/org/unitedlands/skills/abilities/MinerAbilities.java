@@ -39,8 +39,6 @@ public class MinerAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final HashMap<UUID, Long> cooldowns = new HashMap<>();
     private final HashMap<UUID, Long> durations = new HashMap<>();
-    private Player player;
-    private boolean frenzyIsActive;
 
     public MinerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -48,8 +46,8 @@ public class MinerAbilities implements Listener {
 
     @EventHandler
     public void onBlastMiningActivate(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isMiner()) {
+        Player player = event.getPlayer();
+        if (!isMiner(player)) {
             return;
         }
         ActiveSkill blastMining = new ActiveSkill(player, SkillType.BLAST_MINING, cooldowns, durations);
@@ -60,25 +58,22 @@ public class MinerAbilities implements Listener {
 
     @EventHandler
     public void onFrenzyActivate(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isMiner()) {
+        Player player = event.getPlayer();
+        if (!isMiner(player)) {
             return;
         }
         ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
         if (canActivate(event, "PICKAXE", frenzy)) {
             if (frenzy.activate()) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, frenzy.getDuration() * 20, 3));
-                frenzyIsActive = true;
-                unitedSkills.getServer().getScheduler().runTaskLater(unitedSkills, () -> frenzyIsActive = false,
-                        frenzy.getDuration() * 20L);
             }
         }
     }
 
     @EventHandler
     public void onBlockDrop(BlockDropItemEvent event) {
-        player = event.getPlayer();
-        if (!isMiner()) {
+        Player player = event.getPlayer();
+        if (!isMiner(player)) {
             return;
         }
 
@@ -120,8 +115,8 @@ public class MinerAbilities implements Listener {
 
     @EventHandler
     public void onBlockBreak(BlockBreakEvent event) {
-        player = event.getPlayer();
-        if (!isMiner()) {
+        Player player = event.getPlayer();
+        if (!isMiner(player)) {
             return;
         }
         Block block = event.getBlock();
@@ -132,8 +127,8 @@ public class MinerAbilities implements Listener {
             return;
         }
 
-        if (frenzyIsActive) {
-            ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
+        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
+        if (frenzy.isActive()) {
             event.setExpToDrop(event.getExpToDrop() * (frenzy.getLevel() + 2));
             return;
         } else {
@@ -142,7 +137,7 @@ public class MinerAbilities implements Listener {
                 return;
             if (blastMining.isActive()) {
                 if (Utils.takeItemFromMaterial(player, Material.TNT)) {
-                    block.getLocation().createExplosion(player, getPyrotechnicsPower(), false, true);
+                    block.getLocation().createExplosion(player, getPyrotechnicsPower(player), false, true);
                     damagePickaxe(mainHand, 10 + (blastMining.getLevel()) * 3);
                 } else {
                     player.sendActionBar(Component.text("You must have TNT to use Blast Mining!", NamedTextColor.RED));
@@ -169,8 +164,8 @@ public class MinerAbilities implements Listener {
         if (!(event.getCause().equals(EntityDamageEvent.DamageCause.ENTITY_EXPLOSION)
                 || event.getCause().equals(EntityDamageEvent.DamageCause.BLOCK_EXPLOSION)))
             return;
-        player = (Player) event.getEntity();
-        if (!isMiner()) {
+        Player player = (Player) event.getEntity();
+        if (!isMiner(player)) {
             return;
         }
         Skill shellShocked = new Skill(player, SkillType.SHELL_SHOCKED);
@@ -187,23 +182,19 @@ public class MinerAbilities implements Listener {
         if (!(event.getEntity() instanceof TNTPrimed tnt)) {
             return;
         }
-        if (tnt.getSource() == null) {
+        if (!(tnt.getSource() instanceof Player player)) {
             return;
         }
-        if (!tnt.getSource().equals(player)) {
+        if (!isMiner(player)) {
             return;
         }
-        player = (Player) tnt.getSource();
-        if (!isMiner()) {
-            return;
-        }
-        float power = getPyrotechnicsPower();
+        float power = getPyrotechnicsPower(player);
         event.getLocation().createExplosion(player, power, false, true);
         tnt.remove();
         event.setCancelled(true);
     }
 
-    private float getPyrotechnicsPower() {
+    private float getPyrotechnicsPower(Player player) {
         Skill pyrotechnics = new Skill(player, SkillType.PYROTECHNICS);
         int level = pyrotechnics.getLevel();
         if (level == 0) {
@@ -213,7 +204,7 @@ public class MinerAbilities implements Listener {
                 + (4 * (level * unitedSkills.getConfig().getDouble("pyrotechnic-modifier.blast-strength", 0.2))));
     }
 
-    private boolean isMiner() {
+    private boolean isMiner(Player player) {
         return Utils.isInJob(player, "Miner");
     }
 

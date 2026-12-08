@@ -21,6 +21,7 @@ public final class UnitedSkills extends JavaPlugin {
 
     private MessageProvider messageProvider;
     private PermissionsManager permissions;
+    private SkillFile skillFile;
 
     @Override
     public void onEnable() {
@@ -34,12 +35,13 @@ public final class UnitedSkills extends JavaPlugin {
 
         // Build services.
         this.permissions = new PermissionsManager(getConfig());
+
+        skillFile = new SkillFile(this);
+        skillFile.createSkillsFile();
+
         registerCommands();
         registerListeners();
         registerPlaceholderExpansion();
-
-        SkillFile skillFile = new SkillFile(this);
-        skillFile.createSkillsFile();
     }
 
     private void registerCommands() {
@@ -54,11 +56,12 @@ public final class UnitedSkills extends JavaPlugin {
     }
 
     private void registerListeners() {
+        final HunterAbilities hunterAbilities = new HunterAbilities(this);
         final Listener[] listeners = {
                 new JobsListener(this),
                 new BrewerAbilities(this, messageProvider),
                 new FarmerAbilities(this),
-                new HunterAbilities(this),
+                hunterAbilities,
                 new DiggerAbilities(this),
                 new WoodcutterAbilities(this),
                 new FishermanAbilities(this),
@@ -72,7 +75,6 @@ public final class UnitedSkills extends JavaPlugin {
 
         registerEvents(listeners);
 
-        final HunterAbilities hunterAbilities = new HunterAbilities(this);
         hunterAbilities.damageBleedingEntities();
     }
 
@@ -95,5 +97,13 @@ public final class UnitedSkills extends JavaPlugin {
 
     public IMessageProvider getMessageProvider() {
         return messageProvider;
+    }
+
+    public PermissionsManager getPermissionsManager() {
+        return permissions;
+    }
+
+    public SkillFile getSkillFile() {
+        return skillFile;
     }
 }

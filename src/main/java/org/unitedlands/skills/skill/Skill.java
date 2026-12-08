@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.apache.commons.lang.WordUtils;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -13,10 +12,6 @@ import org.unitedlands.skills.UnitedSkills;
 public class Skill {
     private final Player player;
     private final SkillType type;
-    static FileConfiguration configuration;
-    static {
-        configuration = getConfig();
-    }
 
     public Skill(Player player, SkillType type) {
         this.player = player;
@@ -24,11 +19,11 @@ public class Skill {
     }
 
     static UnitedSkills getUnitedSkills() {
-        return (UnitedSkills) Bukkit.getPluginManager().getPlugin("UnitedSkills");
+        return UnitedSkills.getInstance();
     }
 
     static FileConfiguration getConfig() {
-        return new SkillFile(getUnitedSkills()).getSkillsConfig();
+        return getUnitedSkills().getSkillFile().getSkillsConfig();
     }
 
     public Player getPlayer() {
@@ -56,7 +51,7 @@ public class Skill {
         if (level == 0) {
             return false;
         }
-        int baseChance = configuration.getInt("skills." + getName() + "." + level + ".chance");
+        int baseChance = getConfig().getInt("skills." + getName() + "." + level + ".chance");
         double randomPercentage = Math.random() * 100;
         return randomPercentage < baseChance;
     }

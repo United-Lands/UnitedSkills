@@ -34,9 +34,9 @@ import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,7 +46,6 @@ public class HunterAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final HashMap<UUID, Long> cooldowns = new HashMap<>();
     private final HashMap<UUID, Long> durations = new HashMap<>();
-    private final Collection<LivingEntity> bleedingEntities = new ArrayList<>();
     private final HashMap<LivingEntity, Long> bleedingDurations = new HashMap<>();
 
     private Set<UUID> retrieverArrows = new HashSet<>();
@@ -59,7 +58,7 @@ public class HunterAbilities implements Listener {
     @EventHandler
     public void onMobKill(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        bleedingEntities.remove(entity);
+        bleedingDurations.remove(entity);
 
         if (entity.getKiller() == null) {
             return;
@@ -142,10 +141,9 @@ public class HunterAbilities implements Listener {
             return;
         }
         if (event.getEntity() instanceof LivingEntity entity) {
-            if (bleedingEntities.contains(entity)) {
+            if (bleedingDurations.containsKey(entity)) {
                 return;
             }
-            bleedingEntities.add(entity);
             int bleedingTimeInSeconds = 15;
             bleedingDurations.put(entity, System.currentTimeMillis() + (bleedingTimeInSeconds * 1000L));
         }
@@ -153,14 +151,14 @@ public class HunterAbilities implements Listener {
 
     public void damageBleedingEntities() {
         unitedSkills.getServer().getScheduler().runTaskTimer(unitedSkills, task -> {
-            if (bleedingEntities.isEmpty()) {
+            if (bleedingDurations.isEmpty()) {
                 return;
             }
-            for (LivingEntity entity : bleedingEntities) {
-                boolean hasStoppedBleeding = ((bleedingDurations.get(entity) - System.currentTimeMillis())
-                        / 1000L) <= 0;
-                if (hasStoppedBleeding) {
-                    bleedingEntities.remove(entity);
+            long now = System.currentTimeMillis();
+            for (Map.Entry<LivingEntity, Long> entry : new ArrayList<>(bleedingDurations.entrySet())) {
+                LivingEntity entity = entry.getKey();
+                boolean hasStoppedBleeding = ((entry.getValue() - now) / 1000L) <= 0;
+                if (hasStoppedBleeding || !entity.isValid()) {
                     bleedingDurations.remove(entity);
                     continue;
                 }

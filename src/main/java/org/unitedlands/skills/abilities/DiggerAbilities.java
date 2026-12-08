@@ -40,7 +40,6 @@ public class DiggerAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final HashMap<UUID, Long> cooldowns = new HashMap<>();
     private final HashMap<UUID, Long> durations = new HashMap<>();
-    private Player player;
 
     public DiggerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -48,10 +47,10 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onMineralFinderBreak(BlockBreakEvent event) {
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (event.isCancelled())
             return;
-        if (!isDigger()) {
+        if (!isDigger(player)) {
             return;
         }
 
@@ -75,10 +74,10 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onArchaeologistBlockBreak(BlockBreakEvent event) {
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (event.isCancelled())
             return;
-        if (!isDigger()) {
+        if (!isDigger(player)) {
             return;
         }
 
@@ -103,8 +102,8 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler
     public void onBlockDrop(BlockDropItemEvent event) {
-        player = event.getPlayer();
-        if (!isDigger()) {
+        Player player = event.getPlayer();
+        if (!isDigger(player)) {
             return;
         }
 
@@ -125,8 +124,8 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler
     public void onTunnellerActivate(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isDigger()) {
+        Player player = event.getPlayer();
+        if (!isDigger(player)) {
             return;
         }
         ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, cooldowns, durations);
@@ -137,8 +136,8 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler
     public void onRefinerActivate(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isDigger()) {
+        Player player = event.getPlayer();
+        if (!isDigger(player)) {
             return;
         }
         ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, cooldowns, durations);
@@ -149,8 +148,8 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler
     public void onRefineBreak(BlockDropItemEvent event) {
-        player = event.getPlayer();
-        if (!isDigger()) {
+        Player player = event.getPlayer();
+        if (!isDigger(player)) {
             return;
         }
         ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, cooldowns, durations);
@@ -177,8 +176,8 @@ public class DiggerAbilities implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTunnelBreak(BlockBreakEvent event) {
-        player = event.getPlayer();
-        if (!isDigger()) {
+        Player player = event.getPlayer();
+        if (!isDigger(player)) {
             return;
         }
         if (event.isCancelled()) {
@@ -189,11 +188,11 @@ public class DiggerAbilities implements Listener {
             return;
         }
         Block block = event.getBlock();
-        createTunnel(block);
+        createTunnel(player, block);
     }
 
     @SuppressWarnings("deprecation")
-    private void createTunnel(Block block) {
+    private void createTunnel(Player player, Block block) {
         BlockFace face = getFacingBlockFace(player);
         boolean isY = face != null && block.getRelative(face.getOppositeFace()).isEmpty();
         boolean isZ = face == BlockFace.EAST || face == BlockFace.WEST;
@@ -272,7 +271,7 @@ public class DiggerAbilities implements Listener {
         return null;
     }
 
-    private boolean isDigger() {
+    private boolean isDigger(Player player) {
         return Utils.isInJob(player, "Digger");
     }
 }

@@ -12,12 +12,16 @@ import java.util.*;
 
 public final class PermissionsManager {
 
-    private final Map<String, NavigableMap<Integer, List<String>>> table;
+    private Map<String, NavigableMap<Integer, List<String>>> table;
     private final LuckPerms luckPerms;
 
     public PermissionsManager(org.bukkit.configuration.file.FileConfiguration cfg) {
         this.table = loadTable(cfg.getConfigurationSection("permissions"));
         this.luckPerms = LuckPermsProvider.get();
+    }
+
+    public void reload(org.bukkit.configuration.file.FileConfiguration cfg) {
+        this.table = loadTable(cfg.getConfigurationSection("permissions"));
     }
 
     // Apply permissions (if applicable) on levelup.

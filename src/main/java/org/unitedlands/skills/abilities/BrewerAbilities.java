@@ -32,7 +32,6 @@ import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.utils.Messenger;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.*;
@@ -48,29 +47,44 @@ public class BrewerAbilities implements Listener {
 
     @EventHandler
     public void onPotionBrew(BrewEvent event) {
-        Block block = event.getBlock();
-        BrewingStand brewingStand = (BrewingStand) block.getState();
-        var player = getBrewingStandOwner(block);
-        if (player == null) {
+        var player = getBrewingStandOwner(event.getBlock());
+        if (player == null || !isBrewer(player)) {
             return;
         }
         Skill qualityIngredients = new Skill(player, SkillType.QUALITY_INGREDIENTS);
-        if (qualityIngredients.getLevel() > 0) {
+        if (qualityIngredients.getLevel() == 0) {
             return;
         }
-        for (ItemStack item : event.getContents()) {
-            PotionMeta potionMeta = (PotionMeta) item.getItemMeta();
-
-            var basePotionType = potionMeta.getBasePotionType();
-            if (basePotionType.toString().startsWith("LONG_") || basePotionType.toString().startsWith("STRONG_")) {
-                return;
+        List<ItemStack> results = event.getResults();
+        for (int i = 0; i < results.size(); i++) {
+            ItemStack item = results.get(i);
+            if (item == null || !(item.getItemMeta() instanceof PotionMeta potionMeta)) {
+                continue;
             }
 
-            var enhancedPotionType = PotionType.valueOf("LONG_" + basePotionType.toString());
-            potionMeta.setBasePotionType(enhancedPotionType);
+            PotionType enhancedPotionType = getLongVariant(potionMeta.getBasePotionType());
+            if (enhancedPotionType == null) {
+                continue;
+            }
 
+            potionMeta.setBasePotionType(enhancedPotionType);
             item.setItemMeta(potionMeta);
-            brewingStand.update();
+            results.set(i, item);
+        }
+    }
+
+    private PotionType getLongVariant(PotionType basePotionType) {
+        if (basePotionType == null) {
+            return null;
+        }
+        String name = basePotionType.name();
+        if (name.startsWith("LONG_") || name.startsWith("STRONG_")) {
+            return null;
+        }
+        try {
+            return PotionType.valueOf("LONG_" + name);
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
@@ -88,7 +102,10 @@ public class BrewerAbilities implements Listener {
         if (modifiedHardware.getLevel() == 0) {
             return;
         }
-        Block brewingStandBlock = Objects.requireNonNull(inventory.getLocation()).getBlock();
+        if (inventory.getLocation() == null) {
+            return;
+        }
+        Block brewingStandBlock = inventory.getLocation().getBlock();
         BrewingStand brewingStand = (BrewingStand) brewingStandBlock.getState(false);
         if (!ownsBrewingStand(player, brewingStandBlock)) {
             return;
@@ -153,26 +170,31 @@ public class BrewerAbilities implements Listener {
         return blazePowderSlot.getType().equals(Material.BLAZE_POWDER);
     }
 
-    @SuppressWarnings("SameReturnValue")
     private Player getBrewingStandOwner(Block block) {
-        if (block.hasMetadata("jobsBrewingOwner")) {
-            BlockOwnerShip blockOwner = getJobs().getBlockOwnerShip(BlockTypes.BREWING_STAND).orElse(null);
-            assert blockOwner != null;
-            List<MetadataValue> data = blockOwner.getBlockMetadatas(block);
-            if (data.isEmpty()) {
-                return null;
-            }
-            MetadataValue value = data.getFirst();
-            String uuid = value.asString();
-            Bukkit.getOfflinePlayer(UUID.fromString(uuid));
+        if (!block.hasMetadata("jobsBrewingOwner")) {
+            return null;
         }
-        return null;
+        BlockOwnerShip blockOwner = getJobs().getBlockOwnerShip(BlockTypes.BREWING_STAND).orElse(null);
+        if (blockOwner == null) {
+            return null;
+        }
+        List<MetadataValue> data = blockOwner.getBlockMetadatas(block);
+        if (data.isEmpty()) {
+            return null;
+        }
+        try {
+            return Bukkit.getPlayer(UUID.fromString(data.getFirst().asString()));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private boolean ownsBrewingStand(Player player, Block block) {
         if (block.hasMetadata("jobsBrewingOwner")) {
             BlockOwnerShip blockOwner = getJobs().getBlockOwnerShip(BlockTypes.BREWING_STAND).orElse(null);
-            assert blockOwner != null;
+            if (blockOwner == null) {
+                return false;
+            }
             List<MetadataValue> data = blockOwner.getBlockMetadatas(block);
             if (data.isEmpty()) {
                 return false;
@@ -293,6 +315,9 @@ public class BrewerAbilities implements Listener {
     private boolean isExposureTherapyPotion(PotionMeta potionMeta) {
         @NotNull
         List<String> exposureTherapyPotions = plugin.getConfig().getStringList("exposure-therapy");
+        if (potionMeta == null || potionMeta.getBasePotionType() == null) {
+            return false;
+        }
         String potionBaseType = potionMeta.getBasePotionType().toString();
         for (String potion : exposureTherapyPotions) {
             if (potionBaseType.contains(potion))
@@ -304,6 +329,9 @@ public class BrewerAbilities implements Listener {
     private boolean isAssistedHealingPotion(PotionMeta potionMeta) {
         @NotNull
         List<String> assistedHealingPotions = plugin.getConfig().getStringList("assisted-healing");
+        if (potionMeta == null || potionMeta.getBasePotionType() == null) {
+            return false;
+        }
         String potionBaseType = potionMeta.getBasePotionType().toString();
         for (String potion : assistedHealingPotions) {
             if (potionBaseType.contains(potion))

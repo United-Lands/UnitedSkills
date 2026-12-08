@@ -41,7 +41,6 @@ public class WoodcutterAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final HashMap<UUID, Long> cooldowns = new HashMap<>();
     private final HashMap<UUID, Long> durations = new HashMap<>();
-    private Player player;
 
     public WoodcutterAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -49,8 +48,8 @@ public class WoodcutterAbilities implements Listener {
 
     @EventHandler
     public void onAxeInteract(PlayerInteractEvent event) {
-        player = event.getPlayer();
-        if (!isWoodCutter()) {
+        Player player = event.getPlayer();
+        if (!isWoodCutter(player)) {
             return;
         }
         ActiveSkill treeFeller = new ActiveSkill(player, SkillType.TREE_FELLER, cooldowns, durations);
@@ -63,8 +62,8 @@ public class WoodcutterAbilities implements Listener {
     @EventHandler
     public void onTreeFell(TreeFallEvent event) {
 
-        player = event.getPlayer();
-        if (!isWoodCutter()) {
+        Player player = event.getPlayer();
+        if (!isWoodCutter(player)) {
             event.setCancelled(true);
             return;
         }
@@ -110,12 +109,12 @@ public class WoodcutterAbilities implements Listener {
 
     @EventHandler (priority = EventPriority.LOW)
     public void onPreciseCut(BlockBreakEvent event) {
-        player = event.getPlayer();
+        Player player = event.getPlayer();
         if (event.isCancelled())
         {
             return;
         }
-        if (!isWoodCutter()) {
+        if (!isWoodCutter(player)) {
             return;
         }
         Skill precisionCutting = new Skill(player, SkillType.PRECISION_CUTTING);
@@ -138,7 +137,7 @@ public class WoodcutterAbilities implements Listener {
         }
     }
 
-    private boolean isWoodCutter() {
+    private boolean isWoodCutter(Player player) {
         return isInJob(player, "Woodcutter");
     }
 
