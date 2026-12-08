@@ -4,6 +4,7 @@ import com.destroystokyo.paper.ParticleBuilder;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.AbstractArrow;
@@ -24,6 +25,8 @@ import org.bukkit.event.entity.SpawnerSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.unitedlands.annotations.UnitedListener;
@@ -37,9 +40,7 @@ import org.unitedlands.skills.skill.SkillType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
@@ -52,8 +53,9 @@ public class HunterAbilities implements Listener {
     private record Bleeding(UUID attackerId, long endsAt) {
     }
 
-    private Set<UUID> retrieverArrows = new HashSet<>();
-    private Set<UUID> piercingArrows = new HashSet<>();
+    private final NamespacedKey retrieverKey = new NamespacedKey(UnitedSkills.instance(), "retriever-arrow");
+    private final NamespacedKey piercingKey = new NamespacedKey(UnitedSkills.instance(), "piercing-arrow");
+    private final NamespacedKey focusedKey = new NamespacedKey(UnitedSkills.instance(), "focused-arrow");
 
     public HunterAbilities() {
         damageBleedingEntities();
@@ -193,6 +195,10 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
+        ItemStack item = event.getItem();
+        if (item == null || !item.getType().name().endsWith("BOW")) {
+            return;
+        }
         ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
         if (canActivate(event, "BOW", focus)) {
             focus.activate();
@@ -213,11 +219,11 @@ public class HunterAbilities implements Listener {
         }
         Skill retriever = new Skill(player, SkillType.RETRIEVER);
         if (arrow.getPickupStatus() == AbstractArrow.PickupStatus.ALLOWED && retriever.isSuccessful()) {
-            retrieverArrows.add(arrow.getUniqueId());
+            arrow.getPersistentDataContainer().set(retrieverKey, PersistentDataType.BOOLEAN, true);
         }
         Skill piercing = new Skill(player, SkillType.PIERCING);
         if (piercing.isSuccessful()) {
-            piercingArrows.add(arrow.getUniqueId());
+            arrow.getPersistentDataContainer().set(piercingKey, PersistentDataType.BOOLEAN, true);
             spawnArrowTrail(arrow, Material.RED_WOOL);
         }
     }
@@ -229,9 +235,11 @@ public class HunterAbilities implements Listener {
         if (!(event.getEntity() instanceof Arrow arrow))
             return;
 
-        Bukkit.getScheduler().runTaskLater(UnitedSkills.instance(), () -> {
-            removeArrowFromCache(event.getEntity().getUniqueId());
-        }, 1L);
+        PersistentDataContainer arrowData = arrow.getPersistentDataContainer();
+        boolean isRetrieverArrow = arrowData.has(retrieverKey, PersistentDataType.BOOLEAN);
+        boolean isPiercingArrow = arrowData.has(piercingKey, PersistentDataType.BOOLEAN);
+        arrowData.remove(retrieverKey);
+        arrowData.remove(piercingKey);
 
         // Only process arrows that hit entities
         var hitEntity = event.getHitEntity();
@@ -245,11 +253,9 @@ public class HunterAbilities implements Listener {
         if (!isHunter(shooter))
             return;
 
-        var arrowId = arrow.getUniqueId();
-
         // Retriever skill
 
-        if (retrieverArrows.contains(arrowId)) {
+        if (isRetrieverArrow) {
 
             Skill retriever = new Skill(shooter, SkillType.RETRIEVER);
             retriever.sendActivationActionBar();
@@ -271,7 +277,7 @@ public class HunterAbilities implements Listener {
         }
 
         Skill piercing = new Skill(shooter, SkillType.PIERCING);
-        if (piercingArrows.contains(arrowId)) {
+        if (isPiercingArrow) {
             piercing.sendActivationActionBar();
             int modifier = 1;
             if (piercing.getLevel() == 3) {
@@ -286,11 +292,6 @@ public class HunterAbilities implements Listener {
             arrow.setDamage(arrow.getDamage() * 2);
         }
 
-    }
-
-    private void removeArrowFromCache(UUID id) {
-        retrieverArrows.remove(id);
-        piercingArrows.remove(id);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -324,10 +325,10 @@ public class HunterAbilities implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onFocusedArrowDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Arrow arrow)) {
+        if (!(event.getDamager() instanceof AbstractArrow arrow)) {
             return;
         }
-        if (!arrow.hasMetadata("focused")) {
+        if (!arrow.getPersistentDataContainer().has(focusedKey, PersistentDataType.BOOLEAN)) {
             return;
         }
         if (!(arrow.getShooter() instanceof Player player)) {
@@ -360,19 +361,22 @@ public class HunterAbilities implements Listener {
         if (focus.getLevel() == 0) {
             return;
         }
+        if (!(event.getProjectile() instanceof AbstractArrow arrow)) {
+            return;
+        }
         if (focus.isActive() && event.getForce() == 3F) {
-            Arrow arrow = (Arrow) event.getProjectile();
-            arrow.setMetadata("focused", new FixedMetadataValue(UnitedSkills.instance(), true));
+            arrow.getPersistentDataContainer().set(focusedKey, PersistentDataType.BOOLEAN, true);
             spawnArrowTrail(arrow, Material.YELLOW_WOOL);
         }
     }
 
-    private void spawnArrowTrail(Arrow arrow, Material material) {
+    private void spawnArrowTrail(AbstractArrow arrow, Material material) {
         ParticleBuilder particle = new ParticleBuilder(Particle.BLOCK_CRUMBLE);
         BlockData blockData = material.createBlockData();
         Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
-            if (arrow.isDead()) {
+            if (!arrow.isValid() || arrow.isInBlock()) {
                 task.cancel();
+                return;
             }
             particle.data(blockData)
                     .count(5)
