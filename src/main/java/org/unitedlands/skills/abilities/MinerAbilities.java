@@ -116,7 +116,7 @@ public class MinerAbilities implements Listener {
 
         PlayerInventory inventory = player.getInventory();
         ItemStack mainHand = inventory.getItemInMainHand();
-        if (!mainHand.toString().contains("PICKAXE")) {
+        if (!mainHand.getType().name().endsWith("_PICKAXE")) {
             return;
         }
 

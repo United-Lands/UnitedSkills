@@ -63,7 +63,7 @@ public class DiggerAbilities implements Listener {
         LootTable mineralFinderLootTable = new LootTable(UnitedSkillsConfig.get().mineralFinderLoot(), mineralFinder);
         ItemStack randomItem = mineralFinderLootTable.getRandomItem(block);
         if (randomItem != null) {
-            block.getWorld().dropItem(block.getLocation(), randomItem);
+            block.getWorld().dropItem(block.getLocation().toCenterLocation(), randomItem);
             mineralFinder.notifyActivation();
         }
     }
@@ -91,7 +91,7 @@ public class DiggerAbilities implements Listener {
 
         ItemStack randomItem = archaeologistLootTable.getRandomItem(block);
         if (randomItem != null) {
-            block.getWorld().dropItem(block.getLocation(), randomItem);
+            block.getWorld().dropItem(block.getLocation().toCenterLocation(), randomItem);
             archaeologist.sendActivationActionBar();
         }
     }
@@ -156,15 +156,15 @@ public class DiggerAbilities implements Listener {
         Block block = event.getBlockState().getBlock();
         Material blockType = event.getBlockState().getType();
         if (blockType.equals(Material.CLAY) && level == 3) {
-            block.getWorld().dropItem(block.getLocation(), new ItemStack(Material.BRICK, 4));
+            block.getWorld().dropItem(block.getLocation().toCenterLocation(), new ItemStack(Material.BRICK, 4));
             event.setCancelled(true);
         } else if (blockType.toString().contains("CONCRETE_POWDER") && level >= 2) {
             Material concreteMaterial = Material.getMaterial(blockType.toString().replace("_POWDER", ""));
             assert concreteMaterial != null;
-            block.getWorld().dropItem(block.getLocation(), new ItemStack(concreteMaterial));
+            block.getWorld().dropItem(block.getLocation().toCenterLocation(), new ItemStack(concreteMaterial));
             event.setCancelled(true);
         } else if (blockType.equals(Material.SAND) && level >= 1) {
-            block.getWorld().dropItem(block.getLocation(), new ItemStack(Material.GLASS));
+            block.getWorld().dropItem(block.getLocation().toCenterLocation(), new ItemStack(Material.GLASS));
             event.setCancelled(true);
         }
 

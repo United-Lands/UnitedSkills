@@ -77,7 +77,7 @@ public class WoodcutterAbilities implements Listener {
         }
         int counter = 0;
         for (TreeBlock<Block> treeBlock : event.getDetectedTree().getDetectedTreeBlocks().getLogBlocks()) {
-            if (counter > 10) {
+            if (counter >= 10) {
                 break;
             }
             Block block = treeBlock.getBlock();

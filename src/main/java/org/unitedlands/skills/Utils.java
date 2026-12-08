@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +23,9 @@ public class Utils {
 
     public static void multiplyItem(Player player, ItemStack item, int multiplier) {
         for (int i = 0; i < multiplier; i++) {
-            player.getInventory().addItem(item);
+            for (ItemStack leftover : player.getInventory().addItem(item.clone()).values()) {
+                player.getWorld().dropItem(player.getLocation(), leftover);
+            }
         }
     }
 
@@ -85,6 +88,9 @@ public class Utils {
         if (!player.isSneaking())
             return false;
         if (!event.getItem().getType().toString().contains(materialKeyword))
+            return false;
+        if (event.getHand() == EquipmentSlot.OFF_HAND
+                && player.getInventory().getItemInMainHand().getType().toString().contains(materialKeyword))
             return false;
         return skill.getLevel() != 0;
     }
