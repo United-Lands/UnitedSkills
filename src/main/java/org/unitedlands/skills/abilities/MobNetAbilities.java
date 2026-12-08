@@ -9,7 +9,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -26,6 +25,7 @@ import org.bukkit.util.Vector;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.Skill;
@@ -115,7 +115,7 @@ public class MobNetAbilities implements Listener {
                 return;
             }
 
-            if (!isInEntityList(mob, "trafficker-mobs")) {
+            if (!isInEntityList(mob, UnitedSkillsConfig.get().traffickerMobs())) {
                 United.messenger().send(player, "mob-net.entity-not-in-list-trafficker");
                 return;
             } else {
@@ -132,7 +132,7 @@ public class MobNetAbilities implements Listener {
                 return;
             }
 
-            if (!isInEntityList(mob, "wrangler-mobs")) {
+            if (!isInEntityList(mob, UnitedSkillsConfig.get().wranglerMobs())) {
                 United.messenger().send(player, "mob-net.entity-not-in-list-wrangler");
                 return;
             } else {
@@ -352,9 +352,7 @@ public class MobNetAbilities implements Listener {
         return Utils.isInJob(player, "Farmer");
     }
 
-    private boolean isInEntityList(Entity entity, String listName) {
-        FileConfiguration config = unitedSkills.getConfig();
-        List<String> entities = config.getStringList(listName);
+    private boolean isInEntityList(Entity entity, List<String> entities) {
         return entities.contains(entity.getType().toString());
     }
 

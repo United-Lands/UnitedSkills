@@ -5,8 +5,9 @@ import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.NodeEqualityPredicate;
 import net.luckperms.api.node.types.PermissionNode;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.unitedlands.registrars.config.UnitedDynamicSection;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.utils.United;
 
 import java.util.*;
@@ -16,13 +17,13 @@ public final class PermissionsManager {
     private Map<String, NavigableMap<Integer, List<String>>> table;
     private final LuckPerms luckPerms;
 
-    public PermissionsManager(org.bukkit.configuration.file.FileConfiguration cfg) {
-        this.table = loadTable(cfg.getConfigurationSection("permissions"));
+    public PermissionsManager() {
+        this.table = loadTable();
         this.luckPerms = LuckPermsProvider.get();
     }
 
-    public void reload(org.bukkit.configuration.file.FileConfiguration cfg) {
-        this.table = loadTable(cfg.getConfigurationSection("permissions"));
+    public void reload() {
+        this.table = loadTable();
     }
 
     // Apply permissions (if applicable) on levelup.
@@ -74,20 +75,19 @@ public final class PermissionsManager {
         });
     }
 
-    private Map<String, NavigableMap<Integer, List<String>>> loadTable(ConfigurationSection root) {
+    private Map<String, NavigableMap<Integer, List<String>>> loadTable() {
         Map<String, NavigableMap<Integer, List<String>>> map = new HashMap<>();
-        if (root == null) return map;
+        UnitedDynamicSection<UnitedDynamicSection<List<String>>> root = UnitedSkillsConfig.get().permissions();
 
-        for (String job : root.getKeys(false)) {
+        for (String job : root.keys()) {
             NavigableMap<Integer, List<String>> perLevel = new TreeMap<>();
-            ConfigurationSection jobSec = root.getConfigurationSection(job);
-            if (jobSec == null) continue;
+            UnitedDynamicSection<List<String>> jobSec = root.get(job);
 
-            for (String lvlKey : jobSec.getKeys(false)) {
+            for (String lvlKey : jobSec.keys()) {
                 try {
                     int lvl = Integer.parseInt(lvlKey);
-                    List<String> nodes = jobSec.getStringList(lvlKey);
-                    if (!nodes.isEmpty()) perLevel.put(lvl, nodes);
+                    List<String> nodes = jobSec.get(lvlKey);
+                    if (nodes != null && !nodes.isEmpty()) perLevel.put(lvl, nodes);
                 } catch (NumberFormatException ignored) {}
             }
             if (!perLevel.isEmpty()) map.put(job.toLowerCase(Locale.ROOT), perLevel);

@@ -7,7 +7,6 @@ import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -26,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.ActiveSkill;
@@ -34,7 +34,6 @@ import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.unitedlands.classes.PermissionType;
 
-import java.util.List;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
@@ -73,7 +72,7 @@ public class FarmerAbilities implements Listener {
             return;
         }
 
-        // Dealing with vanilla crops only here. Custom crops are handled via UnitedLandsEventsListeners
+        // Dealing with vanilla crops only here. Custom crops are handled via CustomCropListener
         Block block = event.getBlock();
         if (!isCrop(block.getType())) {
             return;
@@ -308,23 +307,15 @@ public class FarmerAbilities implements Listener {
     }
 
     private boolean isCrop(@NotNull Material material) {
-        FileConfiguration configuration = getConfig();
-        List<String> cropNames = configuration.getStringList("crop-names");
-        return cropNames.contains(material.toString());
+        return UnitedSkillsConfig.get().cropNames().contains(material.toString());
     }
 
     private boolean isPlantFood(Material material) {
-        FileConfiguration configuration = getConfig();
-        return configuration.getStringList("plant-foods").contains(material.toString());
+        return UnitedSkillsConfig.get().plantFoods().contains(material.toString());
     }
 
     private boolean isFarmer(Player player) {
         return Utils.isInJob(player, "Farmer");
-    }
-
-    @NotNull
-    private FileConfiguration getConfig() {
-        return unitedSkills.getConfig();
     }
 
 }

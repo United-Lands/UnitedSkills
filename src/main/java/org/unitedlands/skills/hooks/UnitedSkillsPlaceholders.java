@@ -3,9 +3,9 @@ package org.unitedlands.skills.hooks;
 import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.SkillsConfig;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 
@@ -83,15 +83,13 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
                 }
             }
             case "is-active-skill" -> {
-                FileConfiguration skillConfig = getSkillsConfig();
                 // if the cooldown is not 0, that means it exists and it's an active skill
-                return String.valueOf(skillConfig.getInt("skills." + args[1] + ".1." + "cooldown") != 0);
+                return String.valueOf(SkillsConfig.get().skills().get(args[1]).get("1").cooldownOrZero() != 0);
             }
             // %unitedskills_value_<skill>_<level>_<data-point>%
             // data-point can be cooldown, duration, price, or points
             case "value" -> {
-                FileConfiguration skillConfig = getSkillsConfig();
-                return String.valueOf(skillConfig.getInt("skills." + args[1] + "." + args[2] + "." + args[3]));
+                return String.valueOf(SkillsConfig.get().skills().get(args[1]).get(args[2]).value(args[3]));
             }
         }
         return null;
@@ -101,10 +99,6 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
         String extractedPlaceholder = params.replace("[a-zA-Z]+\\[.*_[a-zA-Z]+", "$0");
         String parsedPlaceholder = PlaceholderAPI.setPlaceholders(player, extractedPlaceholder.replace("[", "%").replace("]", "%"));
         return params.replace(extractedPlaceholder, parsedPlaceholder);
-    }
-
-    private FileConfiguration getSkillsConfig() {
-        return unitedSkills.getSkillFile().getSkillsConfig();
     }
 
     private Skill getSkillFromArg(OfflinePlayer player, String arg) {

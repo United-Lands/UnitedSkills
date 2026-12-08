@@ -71,7 +71,7 @@ public class ActiveSkill extends Skill {
     }
 
     public int getCooldown() {
-        int cooldown = getConfig().getInt("skills." + getName() + "." + getLevel() + "." + "cooldown");
+        int cooldown = getLevelConfig(getLevel()).cooldownOrZero();
         if (hasFullMasterworkSet()) {
             // reduce by 10% if they have the full set.
             cooldown = (int) Math.floor(cooldown * 0.9);
@@ -94,7 +94,7 @@ public class ActiveSkill extends Skill {
     }
 
     public int getDuration() {
-        return getConfig().getInt("skills." + getName() + "." + getLevel() + "." + "duration");
+        return getLevelConfig(getLevel()).durationOrZero();
     }
 
     private void notifyOnCooldown() {

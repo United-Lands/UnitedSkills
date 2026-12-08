@@ -8,7 +8,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BrewingStand;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,6 +25,7 @@ import org.bukkit.potion.PotionType;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
@@ -148,9 +148,7 @@ public class BrewerAbilities implements Listener {
     }
 
     private boolean hasBrewingItem(@NotNull Inventory inventory) {
-        FileConfiguration config = plugin.getConfig();
-        @NotNull
-        List<String> brewingItems = config.getStringList("brewing-items");
+        List<String> brewingItems = UnitedSkillsConfig.get().brewingItems();
         ItemStack item = inventory.getItem(3);
         if (item == null) {
             return false;
@@ -309,8 +307,7 @@ public class BrewerAbilities implements Listener {
     }
 
     private boolean isExposureTherapyPotion(PotionMeta potionMeta) {
-        @NotNull
-        List<String> exposureTherapyPotions = plugin.getConfig().getStringList("exposure-therapy");
+        List<String> exposureTherapyPotions = UnitedSkillsConfig.get().exposureTherapyPotions();
         if (potionMeta == null || potionMeta.getBasePotionType() == null) {
             return false;
         }
@@ -323,8 +320,7 @@ public class BrewerAbilities implements Listener {
     }
 
     private boolean isAssistedHealingPotion(PotionMeta potionMeta) {
-        @NotNull
-        List<String> assistedHealingPotions = plugin.getConfig().getStringList("assisted-healing");
+        List<String> assistedHealingPotions = UnitedSkillsConfig.get().assistedHealingPotions();
         if (potionMeta == null || potionMeta.getBasePotionType() == null) {
             return false;
         }

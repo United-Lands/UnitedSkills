@@ -22,6 +22,7 @@ import org.bukkit.inventory.ItemStack;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
@@ -31,7 +32,6 @@ import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.unitedlands.classes.PermissionType;
 
 import java.util.List;
-import java.util.Objects;
 
 import static org.unitedlands.skills.Utils.canActivate;
 import static org.unitedlands.skills.Utils.wasRecentlyPlaced;
@@ -66,7 +66,7 @@ public class DiggerAbilities implements Listener {
             return;
         }
 
-        LootTable mineralFinderLootTable = new LootTable("mineral-finder-loot", mineralFinder);
+        LootTable mineralFinderLootTable = new LootTable(UnitedSkillsConfig.get().mineralFinderLoot(), mineralFinder);
         ItemStack randomItem = mineralFinderLootTable.getRandomItem(block);
         if (randomItem != null) {
             block.getWorld().dropItem(block.getLocation(), randomItem);
@@ -93,7 +93,7 @@ public class DiggerAbilities implements Listener {
             return;
         }
 
-        LootTable archaeologistLootTable = new LootTable("archaeologist-loot", archaeologist);
+        LootTable archaeologistLootTable = new LootTable(UnitedSkillsConfig.get().archaeologistLoot(), archaeologist);
 
         ItemStack randomItem = archaeologistLootTable.getRandomItem(block);
         if (randomItem != null) {
@@ -115,9 +115,9 @@ public class DiggerAbilities implements Listener {
                 return;
             }
             List<Item> items = event.getItems();
+            List<String> excavatorItems = UnitedSkillsConfig.get().excavatorItems();
             for (Item item : items) {
-                if (Objects.requireNonNull(unitedSkills.getConfig().getList("excavator-items"))
-                        .contains(item.getItemStack().getType().toString())) {
+                if (excavatorItems.contains(item.getItemStack().getType().toString())) {
                     Utils.multiplyItem(player, item.getItemStack(), 1);
                 }
             }

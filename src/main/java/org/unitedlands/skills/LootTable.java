@@ -5,24 +5,23 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.jetbrains.annotations.NotNull;
 import org.unitedlands.UnitedLib;
+import org.unitedlands.registrars.config.UnitedDynamicSection;
+import org.unitedlands.skills.config.LootItem;
 import org.unitedlands.skills.skill.Skill;
 
 import java.util.*;
 
 public class LootTable {
-    private final String name;
+    private final UnitedDynamicSection<LootItem> loot;
     private final Skill requiredSkill;
-    private final UnitedSkills unitedSkills = UnitedSkills.getInstance();
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
 
-    public LootTable(String name, Skill requiredSkill) {
-        this.name = name;
+    public LootTable(UnitedDynamicSection<LootItem> loot, Skill requiredSkill) {
+        this.loot = loot;
         this.requiredSkill = requiredSkill;
     }
 
@@ -31,14 +30,10 @@ public class LootTable {
      *         successful, null if otherwise
      */
     public ItemStack getRandomItem() {
-        ConfigurationSection lootSection = unitedSkills.getConfig().getConfigurationSection(name);
-        assert lootSection != null;
-        Set<String> itemIDS = lootSection.getKeys(false);
-        for (String itemID : itemIDS) {
-            ConfigurationSection itemSection = lootSection.getConfigurationSection(itemID);
-            assert itemSection != null;
-            if (isSuccessful(itemSection)) {
-                return generateItem(itemSection);
+        for (String itemID : loot.keys()) {
+            LootItem lootItem = loot.get(itemID);
+            if (isSuccessful(lootItem)) {
+                return generateItem(lootItem);
             }
         }
         return null;
@@ -49,20 +44,14 @@ public class LootTable {
      * @return a random item from a biome-based loot table.
      */
     public ItemStack getRandomItem(Biome biome) {
-        ConfigurationSection lootSection = unitedSkills.getConfig().getConfigurationSection(name);
-        assert lootSection != null;
-        Set<String> itemIDS = lootSection.getKeys(false);
-        for (String itemID : itemIDS) {
-            ConfigurationSection itemSection = lootSection.getConfigurationSection(itemID);
-            assert itemSection != null;
-            @NotNull
-            List<String> itemBiomes = itemSection.getStringList("biomes");
-            var biomeName = biome.key().asMinimalString().toUpperCase();
-            if (!itemBiomes.contains(biomeName)) {
+        var biomeName = biome.key().asMinimalString().toUpperCase();
+        for (String itemID : loot.keys()) {
+            LootItem lootItem = loot.get(itemID);
+            if (!lootItem.biomes().contains(biomeName)) {
                 continue;
             }
-            if (isSuccessful(itemSection)) {
-                return generateItem(itemSection);
+            if (isSuccessful(lootItem)) {
+                return generateItem(lootItem);
             }
         }
         return null;
@@ -74,50 +63,47 @@ public class LootTable {
      * @return true if the item is dropped successfully
      */
     public ItemStack getRandomItem(Block block) {
-        ConfigurationSection lootSection = unitedSkills.getConfig().getConfigurationSection(name);
-        assert lootSection != null;
-        Set<String> itemIDS = lootSection.getKeys(false);
-        for (String itemID : itemIDS) {
-            ConfigurationSection itemSection = lootSection.getConfigurationSection(itemID);
-            assert itemSection != null;
-            if (!itemSection.getStringList("blocks").contains(block.getType().toString())) {
+        String blockName = block.getType().toString();
+        for (String itemID : loot.keys()) {
+            LootItem lootItem = loot.get(itemID);
+            if (!lootItem.blocks().contains(blockName)) {
                 continue;
             }
-            if (isSuccessful(itemSection)) {
-                return generateItem(itemSection);
+            if (isSuccessful(lootItem)) {
+                return generateItem(lootItem);
             }
         }
         return null;
     }
 
-    private boolean isSuccessful(ConfigurationSection itemSection) {
-        if (itemSection.getInt("required-level") <= requiredSkill.getLevel()) {
+    private boolean isSuccessful(LootItem lootItem) {
+        if (lootItem.requiredLevelOrZero() <= requiredSkill.getLevel()) {
             double randomPercentage = Math.random() * 100;
-            double finalDropChance = getFinalDropChance(requiredSkill, itemSection);
+            double finalDropChance = getFinalDropChance(requiredSkill, lootItem);
             return randomPercentage < finalDropChance;
         }
         return false;
     }
 
-    private ItemStack generateItem(ConfigurationSection itemSection) {
-        int amount = getAmount(itemSection);
+    private ItemStack generateItem(LootItem lootItem) {
+        int amount = getAmount(lootItem);
 
         ItemStack item;
 
         // Is it a custom ItemsAdder item?
-        var ia = itemSection.getString("ia");
+        var ia = lootItem.ia();
 
-        if (ia == null) {
+        if (ia.isEmpty()) {
             // Generate a default ItemStack
 
             Material itemMaterial;
 
             // If there is a list of random materials, pick one of them. If not, assert that
             // there is just one material present.
-            if (!itemSection.getStringList("materials").isEmpty()) {
-                itemMaterial = getRandomMaterial(itemSection);
+            if (!lootItem.materials().isEmpty()) {
+                itemMaterial = getRandomMaterial(lootItem);
             } else {
-                itemMaterial = Material.getMaterial(Objects.requireNonNull(itemSection.getString("material")));
+                itemMaterial = Material.getMaterial(lootItem.material());
             }
 
             if (itemMaterial == null) {
@@ -125,9 +111,9 @@ public class LootTable {
             }
 
             item = new ItemStack(itemMaterial);
-            addName(itemSection, item);
-            addLore(itemSection, item);
-            addDamage(itemSection, item);
+            addName(lootItem, item);
+            addLore(lootItem, item);
+            addDamage(lootItem, item);
         } else {
             // Generate ItemStack from ItemsAdder CustomStack
             item = UnitedLib.getInstance().getItemFactory().getItemStack(ia, amount);
@@ -137,15 +123,15 @@ public class LootTable {
         return item;
     }
 
-    private Material getRandomMaterial(ConfigurationSection itemSection) {
-        List<String> materialNames = itemSection.getStringList("materials");
+    private Material getRandomMaterial(LootItem lootItem) {
+        List<String> materialNames = lootItem.materials();
         Random rand = new Random();
         String randomMaterialName = materialNames.get(rand.nextInt(materialNames.size()));
         return Material.valueOf(randomMaterialName);
     }
 
-    private void addDamage(ConfigurationSection itemSection, ItemStack item) {
-        boolean canDamage = itemSection.getBoolean("random-damage");
+    private void addDamage(LootItem lootItem, ItemStack item) {
+        boolean canDamage = lootItem.hasRandomDamage();
         if (canDamage) {
             ItemMeta meta = item.getItemMeta();
             if (meta instanceof Damageable damageableItemMeta) {
@@ -156,8 +142,8 @@ public class LootTable {
         }
     }
 
-    private void addLore(ConfigurationSection itemSection, ItemStack item) {
-        List<String> lore = itemSection.getStringList("lore");
+    private void addLore(LootItem lootItem, ItemStack item) {
+        List<String> lore = lootItem.lore();
         if (lore.isEmpty()) {
             return;
         }
@@ -170,9 +156,9 @@ public class LootTable {
         item.setItemMeta(meta);
     }
 
-    private void addName(ConfigurationSection itemSection, ItemStack item) {
-        String configuredName = itemSection.getString("name");
-        if (configuredName != null) {
+    private void addName(LootItem lootItem, ItemStack item) {
+        String configuredName = lootItem.name();
+        if (!configuredName.isEmpty()) {
             Component name = miniMessage.deserialize(configuredName);
             ItemMeta meta = item.getItemMeta();
             meta.displayName(name);
@@ -180,9 +166,9 @@ public class LootTable {
         }
     }
 
-    private int getAmount(ConfigurationSection itemSection) {
-        int minAmount = itemSection.getInt("min");
-        int maxAmount = itemSection.getInt("max");
+    private int getAmount(LootItem lootItem) {
+        int minAmount = lootItem.minOrZero();
+        int maxAmount = lootItem.maxOrZero();
         if (minAmount == maxAmount) {
             return minAmount;
         }
@@ -193,9 +179,9 @@ public class LootTable {
         return minAmount + (int) (Math.random() * ((maxAmount - minAmount) + 1));
     }
 
-    private double getFinalDropChance(Skill requiredSkill, ConfigurationSection itemSection) {
-        double baseChance = itemSection.getDouble("chance");
-        double chanceModifier = itemSection.getDouble("level-modifier") * requiredSkill.getLevel();
+    private double getFinalDropChance(Skill requiredSkill, LootItem lootItem) {
+        double baseChance = lootItem.chanceOrZero();
+        double chanceModifier = lootItem.levelModifierOrZero() * requiredSkill.getLevel();
         return (baseChance + chanceModifier) * 100;
     }
 

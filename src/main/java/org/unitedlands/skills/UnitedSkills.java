@@ -4,14 +4,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.unitedlands.skills.hooks.UnitedSkillsPlaceholders;
 import org.unitedlands.skills.points.PointsManager;
-import org.unitedlands.skills.skill.SkillFile;
 
 public final class UnitedSkills extends JavaPlugin {
 
     private static UnitedSkills instance;
 
     private PermissionsManager permissions;
-    private SkillFile skillFile;
     private PointsManager pointsManager;
 
     @Override
@@ -19,14 +17,8 @@ public final class UnitedSkills extends JavaPlugin {
 
         instance = this;
 
-        // Ensure config exists before building the managers that read it.
-        saveDefaultConfig();
-
         // Build services.
-        this.permissions = new PermissionsManager(getConfig());
-
-        skillFile = new SkillFile(this);
-        skillFile.createSkillsFile();
+        this.permissions = new PermissionsManager();
 
         pointsManager = new PointsManager(this);
         for (var player : getServer().getOnlinePlayers()) {
@@ -55,10 +47,6 @@ public final class UnitedSkills extends JavaPlugin {
 
     public PermissionsManager getPermissionsManager() {
         return permissions;
-    }
-
-    public SkillFile getSkillFile() {
-        return skillFile;
     }
 
     public PointsManager getPointsManager() {

@@ -12,7 +12,7 @@ import org.unitedlands.skills.skill.SkillType;
 import com.destroystokyo.paper.ParticleBuilder;
 
 @UnitedListener
-public class UnitedLandsEventsListeners implements Listener {
+public class CustomCropListener implements Listener {
 
     @EventHandler
     public void onCropPlant(UnitedLandsValueChangeEvent event) {
@@ -32,8 +32,7 @@ public class UnitedLandsEventsListeners implements Listener {
         }
 
         if (fertiliser.isSuccessful()) {
-            var newAge = Math.min(fertiliser.getLevel() + 1, 4);
-            event.setNewValue(newAge);
+            event.setNewValue(fertiliser.getLevel() + 1);
             new ParticleBuilder(Particle.HAPPY_VILLAGER)
                     .location(location.toCenterLocation())
                     .offset(0.6, 0.6, 0.6)

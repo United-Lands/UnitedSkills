@@ -31,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
@@ -62,7 +63,7 @@ public class FishermanAbilities implements Listener {
             return;
         }
         if (event.getCaught() != null) {
-            LootTable rareCatchLoot = new LootTable("rare-catch-loot", rareCatch);
+            LootTable rareCatchLoot = new LootTable(UnitedSkillsConfig.get().rareCatchLoot(), rareCatch);
             Biome biome = event.getHook().getLocation().getBlock().getBiome();
             replaceCaughtFish(event.getCaught(), rareCatchLoot.getRandomItem(biome));
         }
@@ -79,7 +80,7 @@ public class FishermanAbilities implements Listener {
             return;
         }
         if (event.getCaught() != null) {
-            LootTable treasureHunterTable = new LootTable("treasure-hunter-loot", treasureHunter);
+            LootTable treasureHunterTable = new LootTable(UnitedSkillsConfig.get().treasureHunterLoot(), treasureHunter);
             if (event.getState().equals(PlayerFishEvent.State.CAUGHT_FISH)) {
                 replaceCaughtFish(event.getCaught(), treasureHunterTable.getRandomItem());
             }

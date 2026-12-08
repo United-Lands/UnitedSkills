@@ -2,10 +2,11 @@ package org.unitedlands.skills.skill;
 
 import org.apache.commons.lang.WordUtils;
 import org.bukkit.Sound;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
+import org.unitedlands.skills.config.SkillLevel;
+import org.unitedlands.skills.config.SkillsConfig;
 
 public class Skill {
     private final Player player;
@@ -20,8 +21,8 @@ public class Skill {
         return UnitedSkills.getInstance();
     }
 
-    static FileConfiguration getConfig() {
-        return getUnitedSkills().getSkillFile().getSkillsConfig();
+    SkillLevel getLevelConfig(int level) {
+        return SkillsConfig.level(getName(), level);
     }
 
     public Player getPlayer() {
@@ -49,7 +50,7 @@ public class Skill {
         if (level == 0) {
             return false;
         }
-        int baseChance = getConfig().getInt("skills." + getName() + "." + level + ".chance");
+        int baseChance = getLevelConfig(level).chanceOrZero();
         double randomPercentage = Math.random() * 100;
         return randomPercentage < baseChance;
     }

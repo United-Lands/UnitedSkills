@@ -23,6 +23,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
@@ -99,7 +100,7 @@ public class MinerAbilities implements Listener {
 
         ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, timers);
         if (frenzy.isActive()) {
-            List<String> whitedlistedMaterials = unitedSkills.getConfig().getStringList("frenzy-whitelist");
+            List<String> whitedlistedMaterials = UnitedSkillsConfig.get().frenzyWhitelist();
             if (!whitedlistedMaterials.contains(materialName)) {
                 return;
             }
@@ -200,7 +201,7 @@ public class MinerAbilities implements Listener {
             return 4.0F;
         }
         return (float) (4
-                + (4 * (level * unitedSkills.getConfig().getDouble("pyrotechnic-modifier.blast-strength", 0.2))));
+                + (4 * (level * UnitedSkillsConfig.get().pyrotechnicBlastStrength())));
     }
 
     private boolean isMiner(Player player) {
