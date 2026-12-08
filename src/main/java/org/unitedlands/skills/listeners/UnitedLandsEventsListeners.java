@@ -3,6 +3,7 @@ package org.unitedlands.skills.listeners;
 import org.bukkit.Particle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.classes.events.UnitedLandsValueChangeEvent;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.Skill;
@@ -10,6 +11,7 @@ import org.unitedlands.skills.skill.SkillType;
 
 import com.destroystokyo.paper.ParticleBuilder;
 
+@UnitedListener
 public class UnitedLandsEventsListeners implements Listener {
 
     @EventHandler

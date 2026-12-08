@@ -6,14 +6,17 @@ import com.gamingmesh.jobs.container.JobsPlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.unitedlands.annotations.UnitedListener;
+import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.PermissionsManager;
 
+@UnitedListener
 public final class PlayerJoinServerEvent implements Listener {
 
     private final PermissionsManager permissions;
 
-    public PlayerJoinServerEvent(PermissionsManager permissions) {
-        this.permissions = permissions;
+    public PlayerJoinServerEvent() {
+        this.permissions = UnitedSkills.getInstance().getPermissionsManager();
     }
 
     @EventHandler

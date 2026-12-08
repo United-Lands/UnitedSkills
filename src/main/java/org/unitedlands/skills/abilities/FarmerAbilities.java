@@ -24,6 +24,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
@@ -37,13 +38,14 @@ import java.util.List;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
+@UnitedListener
 public class FarmerAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
 
-    public FarmerAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public FarmerAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler

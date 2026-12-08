@@ -26,6 +26,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
@@ -43,6 +44,7 @@ import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
+@UnitedListener
 public class HunterAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
@@ -51,8 +53,9 @@ public class HunterAbilities implements Listener {
     private Set<UUID> retrieverArrows = new HashSet<>();
     private Set<UUID> piercingArrows = new HashSet<>();
 
-    public HunterAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public HunterAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
+        damageBleedingEntities();
     }
 
     @EventHandler
@@ -149,7 +152,7 @@ public class HunterAbilities implements Listener {
         }
     }
 
-    public void damageBleedingEntities() {
+    private void damageBleedingEntities() {
         unitedSkills.getServer().getScheduler().runTaskTimer(unitedSkills, task -> {
             if (bleedingDurations.isEmpty()) {
                 return;

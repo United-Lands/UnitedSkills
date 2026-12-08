@@ -21,6 +21,7 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
@@ -33,12 +34,13 @@ import java.util.List;
 import static org.unitedlands.skills.Utils.canActivate;
 import static org.unitedlands.skills.Utils.wasRecentlyPlaced;
 
+@UnitedListener
 public class MinerAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
 
-    public MinerAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public MinerAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler

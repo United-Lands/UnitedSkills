@@ -28,6 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
@@ -40,12 +41,13 @@ import java.util.*;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
+@UnitedListener
 public class FishermanAbilities implements Listener {
     private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
 
-    public FishermanAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public FishermanAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

@@ -5,14 +5,17 @@ import com.gamingmesh.jobs.api.JobsLevelUpEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.unitedlands.annotations.UnitedListener;
+import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.PermissionsManager;
 
+@UnitedListener
 public class JobLevelUpEvent implements Listener {
 
     private final PermissionsManager permissions;
 
-    public JobLevelUpEvent(PermissionsManager permissions) {
-        this.permissions = permissions;
+    public JobLevelUpEvent() {
+        this.permissions = UnitedSkills.getInstance().getPermissionsManager();
     }
 
     @EventHandler(ignoreCancelled = true)

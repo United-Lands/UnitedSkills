@@ -10,16 +10,18 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 
 import java.util.UUID;
 
+@UnitedListener
 public class JobsListener implements Listener {
 
     private final UnitedSkills unitedSkills;
 
-    public JobsListener(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public JobsListener() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

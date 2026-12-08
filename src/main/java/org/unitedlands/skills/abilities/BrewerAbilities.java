@@ -24,6 +24,7 @@ import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.potion.PotionType;
 import org.jetbrains.annotations.NotNull;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.Skill;
@@ -35,11 +36,12 @@ import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.*;
 
+@UnitedListener
 public class BrewerAbilities implements Listener {
     private final UnitedSkills plugin;
 
-    public BrewerAbilities(UnitedSkills unitedSkills) {
-        this.plugin = unitedSkills;
+    public BrewerAbilities() {
+        this.plugin = UnitedSkills.getInstance();
     }
 
     @EventHandler

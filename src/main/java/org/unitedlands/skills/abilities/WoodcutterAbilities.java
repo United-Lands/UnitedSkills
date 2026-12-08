@@ -22,6 +22,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.ActiveSkill;
@@ -35,13 +36,14 @@ import java.lang.reflect.Method;
 
 import static org.unitedlands.skills.Utils.*;
 
+@UnitedListener
 public class WoodcutterAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
     private final SkillTimers timers = new SkillTimers();
 
-    public WoodcutterAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public WoodcutterAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler

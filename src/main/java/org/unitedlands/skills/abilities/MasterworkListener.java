@@ -5,14 +5,16 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.ItemStack;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.skills.UnitedSkills;
 
+@UnitedListener
 public class MasterworkListener implements Listener {
 
     private final UnitedSkills unitedSkills;
 
-    public MasterworkListener(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public MasterworkListener() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     // @EventHandler

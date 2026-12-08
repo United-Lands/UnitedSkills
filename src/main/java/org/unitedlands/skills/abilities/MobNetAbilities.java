@@ -23,6 +23,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
+import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
@@ -38,12 +39,13 @@ import com.destroystokyo.paper.ParticleBuilder;
 
 import de.tr7zw.nbtapi.NBT;
 
+@UnitedListener
 public class MobNetAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
 
-    public MobNetAbilities(UnitedSkills unitedSkills) {
-        this.unitedSkills = unitedSkills;
+    public MobNetAbilities() {
+        this.unitedSkills = UnitedSkills.getInstance();
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
