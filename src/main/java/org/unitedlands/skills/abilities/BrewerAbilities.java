@@ -17,8 +17,10 @@ import org.bukkit.event.inventory.BrewEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.potion.PotionType;
@@ -219,10 +221,7 @@ public class BrewerAbilities implements Listener {
             if (exposureTherapy.isSuccessful()) {
                 United.messenger().send(player, "brewer.exposure-therapy-success");
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 2f, 1f);
-                if (!player.getGameMode().equals(GameMode.CREATIVE)) {
-                    player.getInventory().remove(item);
-                    player.getInventory().addItem(new ItemStack(Material.GLASS_BOTTLE));
-                }
+                replacePotionWithBottle(player, event.getHand(), item);
                 event.setCancelled(true);
             }
             return;
@@ -237,13 +236,30 @@ public class BrewerAbilities implements Listener {
 
             event.setCancelled(true);
             increaseHealingEffect(player, assistedHealingLevel, potionMeta);
-            if (!player.getGameMode().equals(GameMode.CREATIVE)) {
-                player.getInventory().remove(item);
-                player.getInventory().addItem(new ItemStack(Material.GLASS_BOTTLE));
-            }
+            replacePotionWithBottle(player, event.getHand(), item);
             return;
         }
 
+    }
+
+    private void replacePotionWithBottle(Player player, EquipmentSlot hand, ItemStack consumed) {
+        if (player.getGameMode().equals(GameMode.CREATIVE)) {
+            return;
+        }
+        PlayerInventory inventory = player.getInventory();
+        ItemStack held = inventory.getItem(hand);
+        if (!held.isSimilar(consumed)) {
+            return;
+        }
+        if (held.getAmount() > 1) {
+            held.setAmount(held.getAmount() - 1);
+            inventory.setItem(hand, held);
+            for (ItemStack leftover : inventory.addItem(new ItemStack(Material.GLASS_BOTTLE)).values()) {
+                player.getWorld().dropItem(player.getLocation(), leftover);
+            }
+        } else {
+            inventory.setItem(hand, new ItemStack(Material.GLASS_BOTTLE));
+        }
     }
 
     @EventHandler

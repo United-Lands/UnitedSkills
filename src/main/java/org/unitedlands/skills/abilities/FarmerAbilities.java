@@ -163,7 +163,7 @@ public class FarmerAbilities implements Listener {
         if (handItem.getAmount() > 1) {
             handItem.setAmount(handItem.getAmount() - 1);
         } else {
-            player.getInventory().remove(handItem);
+            player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
         }
     }
 
