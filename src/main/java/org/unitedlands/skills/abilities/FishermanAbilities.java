@@ -57,6 +57,9 @@ public class FishermanAbilities implements Listener {
         if (rareCatch.getLevel() == 0) {
             return;
         }
+        if (event.getState() != PlayerFishEvent.State.CAUGHT_FISH) {
+            return;
+        }
         if (event.getCaught() != null) {
             LootTable rareCatchLoot = new LootTable(UnitedSkillsConfig.get().rareCatchLoot(), rareCatch);
             Biome biome = event.getHook().getLocation().getBlock().getBiome();
