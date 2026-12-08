@@ -32,6 +32,7 @@ import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.unitedlands.classes.PermissionType;
 import org.unitedlands.utils.Messenger;
+import org.unitedlands.utils.United;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -172,7 +173,7 @@ public class MobNetAbilities implements Listener {
 
         } catch (Exception ex) {
             player.sendMessage("§cError while trying to create Mob Net: " + ex.getMessage());
-            ex.printStackTrace();
+            United.logger().error("Could not create mob net for " + player.getName() + ": " + ex);
             return;
         }
 

@@ -7,7 +7,6 @@ import org.unitedlands.classes.events.UnitedLandsValueChangeEvent;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
-import org.unitedlands.utils.Logger;
 
 import com.destroystokyo.paper.ParticleBuilder;
 

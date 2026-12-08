@@ -5,9 +5,9 @@ import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.NodeEqualityPredicate;
 import net.luckperms.api.node.types.PermissionNode;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.unitedlands.utils.United;
 
 import java.util.*;
 
@@ -69,7 +69,7 @@ public final class PermissionsManager {
                 }
             }
             if (changed) {
-                Bukkit.getLogger().info("[UnitedSkills] Granted " + nodes + " to " + player.getName());
+                United.logger().info("Granted " + nodes + " to " + player.getName());
             }
         });
     }

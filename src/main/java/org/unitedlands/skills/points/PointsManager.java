@@ -8,6 +8,7 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.utils.United;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +27,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 public class PointsManager {
 
@@ -96,7 +96,7 @@ public class PointsManager {
         writer.shutdown();
         try {
             if (!writer.awaitTermination(30, TimeUnit.SECONDS)) {
-                plugin.getLogger().severe("Timed out while saving player data, some changes may be lost.");
+                United.logger().error("Timed out while saving player data, some changes may be lost.");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -131,15 +131,15 @@ public class PointsManager {
             yaml.load(file);
             return new PlayerData(file, yaml, true, true);
         } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not read " + file.getPath()
-                    + ". Changes to this player's points will not be saved until the file is fixed.", e);
+            United.logger().error("Could not read " + file.getPath() + " (" + e.getMessage()
+                    + "). Changes to this player's points will not be saved until the file is fixed.");
             return new PlayerData(file, yaml, false, true);
         }
     }
 
     private void save(PlayerData data, String change) {
         if (!data.isWritable()) {
-            plugin.getLogger().severe("Not saving " + data.getFile().getPath() + " (unreadable file), lost change: "
+            United.logger().error("Not saving " + data.getFile().getPath() + " (unreadable file), lost change: "
                     + change);
             return;
         }
@@ -165,7 +165,7 @@ public class PointsManager {
                 Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save " + file.getPath(), e);
+            United.logger().error("Could not save " + file.getPath() + ": " + e);
         }
     }
 

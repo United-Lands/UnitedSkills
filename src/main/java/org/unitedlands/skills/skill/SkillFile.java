@@ -5,6 +5,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.utils.United;
 
 import java.io.File;
 import java.io.IOException;
@@ -35,7 +36,7 @@ public class SkillFile {
         try {
             newConfig.load(getSkillsFile());
         } catch (IOException | InvalidConfigurationException e) {
-            unitedSkills.getLogger().severe("Could not load skills.yml, keeping the previous values: " + e.getMessage());
+            United.logger().error("Could not load skills.yml, keeping the previous values: " + e.getMessage());
             return;
         }
         skillsConfig = newConfig;
