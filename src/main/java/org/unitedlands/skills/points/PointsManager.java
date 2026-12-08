@@ -32,6 +32,7 @@ public class PointsManager {
 
     private static final List<String> JOBS = List.of("Brewer", "Digger", "Farmer", "Fisherman", "Hunter", "Miner",
             "Woodcutter");
+    private static final long PRELOAD_TIMEOUT_TICKS = 20L * 60;
 
     private final UnitedSkills plugin;
     private final File playersFolder;
@@ -68,6 +69,9 @@ public class PointsManager {
 
     public void preload(UUID uuid) {
         get(uuid);
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> evictIfOffline(uuid), PRELOAD_TIMEOUT_TICKS);
+        }
     }
 
     public void handleJoin(Player player) {
