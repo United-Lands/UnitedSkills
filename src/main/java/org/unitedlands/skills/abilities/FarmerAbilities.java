@@ -5,17 +5,20 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -106,7 +109,7 @@ public class FarmerAbilities implements Listener {
             return;
         }
         Entity entity = event.getRightClicked();
-        if (!(entity instanceof Cow)) {
+        if (!(entity instanceof Cow cow)) {
             return;
         }
         ItemStack offhandItem = player.getInventory().getItemInOffHand();
@@ -115,11 +118,36 @@ public class FarmerAbilities implements Listener {
         if (isHoldingMushrooms(handItem, offhandItem)
                 && isAllowedHere(player, LandsHook.isAllowed(player, entity.getLocation(), PermissionType.INTERACT,
                         entity.getType()))) {
-            Location location = entity.getLocation();
-            sendMushroomParticles(entity.getLocation());
-            entity.remove();
-            entity.getWorld().spawnEntity(location, EntityType.MOOSHROOM);
+            sendMushroomParticles(cow.getLocation());
+            convertToMooshroom(cow);
             runFungalSkill(player, offhandItem, handItem);
+        }
+    }
+
+    private void convertToMooshroom(Cow cow) {
+        Entity leashHolder = cow.isLeashed() ? cow.getLeashHolder() : null;
+        if (leashHolder != null) {
+            cow.setLeashHolder(null);
+        }
+        MushroomCow mooshroom = cow.getWorld().spawn(cow.getLocation(), MushroomCow.class, spawned -> {
+            spawned.customName(cow.customName());
+            spawned.setCustomNameVisible(cow.isCustomNameVisible());
+            spawned.setAge(cow.getAge());
+            spawned.setAgeLock(cow.getAgeLock());
+            spawned.setPersistent(cow.isPersistent());
+            spawned.setRemoveWhenFarAway(cow.getRemoveWhenFarAway());
+            spawned.setInvulnerable(cow.isInvulnerable());
+            spawned.setSilent(cow.isSilent());
+            spawned.setGlowing(cow.isGlowing());
+            spawned.setAI(cow.hasAI());
+            AttributeInstance maxHealth = spawned.getAttribute(Attribute.MAX_HEALTH);
+            if (maxHealth != null) {
+                spawned.setHealth(Math.min(cow.getHealth(), maxHealth.getValue()));
+            }
+        });
+        cow.remove();
+        if (leashHolder != null && mooshroom.isValid()) {
+            mooshroom.setLeashHolder(leashHolder);
         }
     }
 
@@ -134,6 +162,9 @@ public class FarmerAbilities implements Listener {
             return;
         }
         if (!player.isSneaking()) {
+            return;
+        }
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
         Block block = event.getClickedBlock();
@@ -233,19 +264,30 @@ public class FarmerAbilities implements Listener {
         if (!(dataPlant instanceof Ageable plant)) {
             return;
         }
-        if (greenThumb.isActive()) {
-            ItemStack item = new ItemStack(getCropSeeds(material));
-            if (Utils.takeItem(player, item)) {
-                Bukkit.getScheduler().runTask(UnitedSkills.instance(), () -> {
-                    block.setType(plant.getMaterial());
-                    plant.setAge(0);
-                    block.setBlockData(plant);
-                });
-            }
+        if (!greenThumb.isActive()) {
+            return;
         }
+        Material seeds = getCropSeeds(material);
+        if (!seeds.isItem()) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(UnitedSkills.instance(), () -> {
+            if (!player.isOnline() || !block.getType().isAir()) {
+                return;
+            }
+            plant.setAge(0);
+            if (!plant.isSupported(block)) {
+                return;
+            }
+            if (!Utils.takeItem(player, new ItemStack(seeds))) {
+                return;
+            }
+            block.setBlockData(plant);
+        });
     }
 
     private Material getCropSeeds(@NotNull Material material) {
+        if (material == Material.COCOA) return Material.COCOA_BEANS;
         if (material == Material.POTATOES) return Material.POTATO;
         if (material == Material.CARROTS) return Material.CARROT;
         if (material == Material.BEETROOTS) return Material.BEETROOT_SEEDS;
