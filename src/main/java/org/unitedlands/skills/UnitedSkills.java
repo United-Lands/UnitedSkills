@@ -18,6 +18,7 @@ public final class UnitedSkills extends JavaPlugin {
 
         // Build services.
         new PermissionsManager();
+        new BrewingMixRegistrar();
 
         PointsManager pointsManager = new PointsManager();
         for (var player : getServer().getOnlinePlayers()) {
@@ -35,6 +36,9 @@ public final class UnitedSkills extends JavaPlugin {
         }
         if (PointsManager.instance() != null) {
             PointsManager.instance().shutdown();
+        }
+        if (BrewingMixRegistrar.instance() != null) {
+            BrewingMixRegistrar.instance().unregister();
         }
     }
 
