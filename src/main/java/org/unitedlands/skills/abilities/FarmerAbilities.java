@@ -265,13 +265,12 @@ public class FarmerAbilities implements Listener {
         if (!isFarmer(player)) {
             return;
         }
+        if (!isMaxAge(event.getBlockState().getBlockData())) {
+            return;
+        }
 
         ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, timers);
-
         if (greenThumb.isSuccessful() && greenThumb.isActive()) {
-            if (!isMaxAge(event.getBlock())) {
-                return;
-            }
             for (Item item : event.getItems()) {
                 Utils.multiplyItem(player, item.getItemStack(), 2);
             }
@@ -280,23 +279,17 @@ public class FarmerAbilities implements Listener {
         Skill expertHarvester = new Skill(player, SkillType.EXPERT_HARVESTER);
         if (expertHarvester.isSuccessful()) {
             for (Item item : event.getItems()) {
-                if (item.getName().contains("Seeds")) {
-                    return;
+                ItemStack drop = item.getItemStack();
+                if (drop.getType().name().endsWith("_SEEDS")) {
+                    continue;
                 }
-                if (!isMaxAge(event.getBlock())) {
-                    return;
-                }
-                Utils.multiplyItem(player, item.getItemStack(), 1);
+                Utils.multiplyItem(player, drop, 1);
             }
         }
     }
 
-    private boolean isMaxAge(@NotNull Block block) {
-        BlockData dataPlant = block.getBlockData();
-        if (!(dataPlant instanceof Ageable plant)) {
-            return false;
-        }
-        if (!isCrop(block.getType())) {
+    private boolean isMaxAge(@NotNull BlockData blockData) {
+        if (!(blockData instanceof Ageable plant)) {
             return false;
         }
         return plant.getAge() == plant.getMaximumAge();
