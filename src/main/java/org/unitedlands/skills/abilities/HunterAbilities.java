@@ -320,14 +320,31 @@ public class HunterAbilities implements Listener {
             criticalHit.notifyActivation();
             event.setDamage(event.getDamage() * 2);
         }
-        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
-        if (focus.isActive()) {
-            if (event.getDamager() instanceof Arrow arrow) {
-                if (arrow.hasMetadata("focused")) {
-                    event.setDamage(event.getDamage() * (1 + (focus.getLevel() * 0.2)));
-                }
-            }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFocusedArrowDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Arrow arrow)) {
+            return;
         }
+        if (!arrow.hasMetadata("focused")) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player player)) {
+            return;
+        }
+        Entity entity = event.getEntity();
+        if (entity instanceof Player || !(entity instanceof LivingEntity)) {
+            return;
+        }
+        if (!isHunter(player)) {
+            return;
+        }
+        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
+        if (!focus.isActive()) {
+            return;
+        }
+        event.setDamage(event.getDamage() * (1 + (focus.getLevel() * 0.2)));
     }
 
     @EventHandler
