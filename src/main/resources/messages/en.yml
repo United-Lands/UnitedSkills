@@ -46,6 +46,7 @@ mob-net:
   entity-not-in-list-wrangler: "<error>This mob is not on the list of allowed mobs for the <label>Wrangler Skill</label>!</error>"
   no-catch-permission: "<error>You don't have permission to catch mobs here!</error>"
   no-release-permission: "<error>You don't have permission to release mobs here!</error>"
+  leashed: "<error>Unleash this mob before catching it!</error>"
   # {1} = error details
   create-error: "<error>Error while trying to create Mob Net: {1}</error>"
   unknown-mob-type: "<error>Error reading type of captured mob!</error>"

@@ -1,15 +1,18 @@
 package org.unitedlands.skills.abilities;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntitySnapshot;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -21,9 +24,12 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.unitedlands.annotations.UnitedListener;
 import org.unitedlands.UnitedLib;
+import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.hooks.LandsHook;
@@ -32,15 +38,22 @@ import org.unitedlands.skills.skill.SkillType;
 import org.unitedlands.unitedlands.classes.PermissionType;
 import org.unitedlands.utils.United;
 
-import net.kyori.adventure.text.Component;
-
 import com.destroystokyo.paper.ParticleBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
-import de.tr7zw.nbtapi.NBT;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 @UnitedListener
 public class MobNetAbilities implements Listener {
 
+    private final NamespacedKey mobDataKey = new NamespacedKey(UnitedSkills.instance(), "mob-net-entity");
+    private final NamespacedKey catchTimeKey = new NamespacedKey(UnitedSkills.instance(), "mob-net-catch-time");
+
+    private record StoredMob(EntitySnapshot snapshot, long catchTime, Component legacyName) {
+    }
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onCatchMob(PlayerInteractEntityEvent event) {
@@ -66,9 +79,6 @@ public class MobNetAbilities implements Listener {
         var mob = (LivingEntity) event.getRightClicked();
 
         var itemInHand = player.getInventory().getItemInMainHand();
-
-        if (itemInHand == null)
-            return;
 
         // Check to see if the item is a custom item.
 
@@ -137,6 +147,26 @@ public class MobNetAbilities implements Listener {
     }
 
     private void catchMob(Player player, String type, ItemStack itemInHand, LivingEntity mob) {
+        if (mob.isLeashed()) {
+            United.messenger().send(player, "mob-net.leashed");
+            return;
+        }
+
+        mob.eject();
+
+        ItemStack fullMobNet;
+        try {
+            EntitySnapshot snapshot = mob.createSnapshot();
+            if (snapshot == null) {
+                throw new IllegalStateException("entity cannot be stored");
+            }
+            fullMobNet = createFullMobNet(mob, type, snapshot);
+        } catch (Exception ex) {
+            United.messenger().send(player, "mob-net.create-error", ex.getMessage());
+            United.logger().error("Could not create mob net for " + player.getName() + ": " + ex);
+            return;
+        }
+
         int currentAmount = itemInHand.getAmount();
         if (currentAmount > 1) {
             itemInHand.setAmount(currentAmount - 1);
@@ -144,70 +174,36 @@ public class MobNetAbilities implements Listener {
             player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
         }
 
-        try {
-            var fullMobNet = createFullMobNet(mob, type);
-            var overflow = player.getInventory().addItem(fullMobNet);
-            if (overflow != null && !overflow.isEmpty())
-                for (var item : overflow.values())
-                    player.getWorld().dropItem(player.getLocation().add(0, 1, 0), item);
-
-            ParticleBuilder particles = new ParticleBuilder(Particle.HAPPY_VILLAGER);
-            particles.count(100).location(mob.getLocation()).offset(1, 1, 1).spawn();
-            player.playSound(player.getLocation(), "ui.toast.in", 1.0f, 1.0f);
-
-        } catch (Exception ex) {
-            United.messenger().send(player, "mob-net.create-error", ex.getMessage());
-            United.logger().error("Could not create mob net for " + player.getName() + ": " + ex);
-            return;
+        for (ItemStack overflow : player.getInventory().addItem(fullMobNet).values()) {
+            player.getWorld().dropItem(player.getLocation().add(0, 1, 0), overflow);
         }
+
+        ParticleBuilder particles = new ParticleBuilder(Particle.HAPPY_VILLAGER);
+        particles.count(100).location(mob.getLocation()).offset(1, 1, 1).spawn();
+        player.playSound(player.getLocation(), "ui.toast.in", 1.0f, 1.0f);
 
         mob.remove();
     }
 
-    private ItemStack createFullMobNet(LivingEntity mob, String type) {
-
+    private ItemStack createFullMobNet(LivingEntity mob, String type, EntitySnapshot snapshot) {
         ItemStack fullCaptureItem = UnitedLib.getInstance().getItemFactory()
                 .getItemStack("full_" + type + "_mob_net", 1);
 
-        String customName = NBT.get(mob, nbt -> (String) nbt.getString("CustomName"));
-        Integer age = NBT.get(mob, nbt -> (Integer) nbt.getInteger("Age"));
-        String variant = NBT.get(mob, nbt -> (String) nbt.getString("variant"));
-        Integer variant2 = NBT.get(mob, nbt -> (Integer) nbt.getInteger("Variant"));
-        String mtype = NBT.get(mob, nbt -> (String) nbt.getString("Type"));
-        Byte collarColor = NBT.get(mob, nbt -> (Byte) nbt.getByte("CollarColor"));
-        int[] owner = NBT.get(mob, nbt -> (int[]) nbt.getIntArray("Owner"));
-        Byte tame = NBT.get(mob, nbt -> (Byte) nbt.getByte("Tame"));
-
-        NBT.modify(fullCaptureItem, nbt -> {
-            nbt.setString("ulc_type", mob.getType().name());
-            nbt.setString("ulc_customName", customName);
-            nbt.setInteger("ulc_age", age);
-            nbt.setString("ulc_variant", variant);
-            nbt.setInteger("ulc_variant2", variant2);
-            nbt.setString("ulc_mtype", mtype);
-            nbt.setByte("ulc_collarColor", collarColor);
-            nbt.setIntArray("ulc_owner", owner);
-            nbt.setByte("ulc_tame", tame);
-            nbt.setLong("ulc_catchtime", System.currentTimeMillis());
+        String snapshotData = snapshot.getAsString();
+        long catchTime = System.currentTimeMillis();
+        fullCaptureItem.editMeta(meta -> {
+            PersistentDataContainer data = meta.getPersistentDataContainer();
+            data.set(mobDataKey, PersistentDataType.STRING, snapshotData);
+            data.set(catchTimeKey, PersistentDataType.LONG, catchTime);
         });
 
         String mobType = mob.getType().name().toLowerCase();
-        Component mobInfo = Utils.message(null, "mob-net.lore", mobType);
+        Component customName = mob.customName();
+        Component mobInfo = customName != null
+                ? Utils.message(null, "mob-net.lore-named", mobType, customName)
+                : Utils.message(null, "mob-net.lore", mobType);
 
-        // Set full Mob Net display info
-        if (customName != null && !customName.isEmpty()) {
-            // Try to extract the custom name from the JSON string
-            Pattern namePattern = Pattern.compile("\"extra\":\\[\"(.*?)\"\\]", Pattern.CASE_INSENSITIVE);
-            Matcher matcher = namePattern.matcher(customName);
-            if (matcher.find()) {
-                mobInfo = Utils.message(null, "mob-net.lore-named", mobType, Component.text(matcher.group(1)));
-            }
-        }
-
-        List<Component> mobInfoList = new ArrayList<>();
-        mobInfoList.add(mobInfo);
-
-        fullCaptureItem.lore(mobInfoList);
+        fullCaptureItem.lore(List.of(mobInfo));
 
         return fullCaptureItem;
     }
@@ -220,106 +216,185 @@ public class MobNetAbilities implements Listener {
         if (event.getHand() == EquipmentSlot.OFF_HAND)
             return;
 
-        if (event.getAction() == Action.RIGHT_CLICK_BLOCK || event.getAction() == Action.RIGHT_CLICK_AIR) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK && event.getAction() != Action.RIGHT_CLICK_AIR)
+            return;
 
-            Player player = event.getPlayer();
-            var itemInHand = player.getInventory().getItemInMainHand();
-            if (itemInHand == null)
-                return;
+        Player player = event.getPlayer();
+        var itemInHand = player.getInventory().getItemInMainHand();
 
-            // Check to see if the item is a custom item.
+        // Check to see if the item is a custom item.
 
-            var itemFactory = UnitedLib.getInstance().getItemFactory();
+        var itemFactory = UnitedLib.getInstance().getItemFactory();
 
-            if (!itemFactory.isCustomItem(itemInHand))
-                return;
+        if (!itemFactory.isCustomItem(itemInHand))
+            return;
 
-            var hostileMobNet = itemFactory.getItemStack("full_hostile_mob_net", 1);
-            var passiveMobNet = itemFactory.getItemStack("full_passive_mob_net", 1);
+        var hostileMobNet = itemFactory.getItemStack("full_hostile_mob_net", 1);
+        var passiveMobNet = itemFactory.getItemStack("full_passive_mob_net", 1);
 
-            // Check for the correct items
+        // Check for the correct items
 
-            var isHostileMobNet = itemFactory.isItem(itemInHand, hostileMobNet);
-            var isPassiveMobNet = itemFactory.isItem(itemInHand, passiveMobNet);
+        var isHostileMobNet = itemFactory.isItem(itemInHand, hostileMobNet);
+        var isPassiveMobNet = itemFactory.isItem(itemInHand, passiveMobNet);
 
-            if (!isHostileMobNet && !isPassiveMobNet)
-                return;
+        if (!isHostileMobNet && !isPassiveMobNet)
+            return;
 
-            event.setCancelled(true);
+        event.setCancelled(true);
 
-            // Calculate spawn position
-            Location eyeLocation = player.getEyeLocation();
-            Vector direction = eyeLocation.getDirection();
-            Block targetBlock = player.getTargetBlockExact(6);
-            Location spawnBlockLocation = targetBlock != null
-                    ? targetBlock.getLocation().add(0, 1, 0)
-                    : eyeLocation.add(direction.multiply(6));
-
-            String capturedMobType = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_type"));
-            EntityType capturedEntityType = resolveEntityType(capturedMobType);
-            if (capturedEntityType == null) {
-                United.messenger().send(player, "mob-net.unknown-mob-type");
-                return;
-            }
-
-            // If spawn location is valid, spawn mob
-            if (spawnBlockLocation != null && spawnBlockLocation.getBlock().getType() == Material.AIR) {
-
-                long catchTime = NBT.get(itemInHand, nbt -> (long) nbt.getLong("ulc_catchtime"));
-                if (System.currentTimeMillis() - catchTime <= 500)
-                    return;
-
-                var spawnLocation = spawnBlockLocation.add(0.5, 0.5, 0.5);
-                if (!LandsHook.isAllowed(player, spawnLocation, PermissionType.PLACE, capturedEntityType)) {
-                    United.messenger().send(player, "mob-net.no-release-permission");
-                    return;
-                }
-                var newMob = player.getWorld().spawnEntity(spawnLocation, capturedEntityType);
-
-                String customName = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_customName"));
-                Integer age = NBT.get(itemInHand, nbt -> (Integer) nbt.getInteger("ulc_age"));
-                String variant = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_variant"));
-                Integer variant2 = NBT.get(itemInHand, nbt -> (Integer) nbt.getInteger("ulc_variant2"));
-                String mtype = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_mtype"));
-                Byte collarColor = NBT.get(itemInHand, nbt -> (Byte) nbt.getByte("ulc_collarColor"));
-                int[] owner = NBT.get(itemInHand, nbt -> (int[]) nbt.getIntArray("ulc_owner"));
-                Byte tame = NBT.get(itemInHand, nbt -> (Byte) nbt.getByte("ulc_tame"));
-
-                NBT.modify(newMob, nbt -> {
-                    if (customName != null && !customName.isEmpty())
-                        nbt.setString("CustomName", customName);
-                    if (age != null)
-                        nbt.setInteger("Age", age);
-                    if (variant != null && !variant.isEmpty())
-                        nbt.setString("variant", variant);
-                    if (variant2 != null)
-                        nbt.setInteger("Variant", variant2);
-                    if (mtype != null && !mtype.isEmpty())
-                        nbt.setString("Type", mtype);
-                    if (collarColor != null)
-                        nbt.setByte("CollarColor", collarColor);
-                    if (owner != null)
-                        nbt.setIntArray("Owner", owner);
-                    if (tame != null)
-                        nbt.setByte("Tame", tame);
-                });
-
-                int currentAmount = itemInHand.getAmount();
-                if (currentAmount > 1) {
-                    itemInHand.setAmount(currentAmount - 1);
-                } else {
-                    player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
-                }
-
-                ParticleBuilder particles = new ParticleBuilder(Particle.HAPPY_VILLAGER);
-                particles.count(100).location(spawnLocation).offset(1, 1, 1).spawn();
-                player.playSound(player.getLocation(), "ui.toast.out", 1.0f, 1.0f);
-
-            } else {
-                United.messenger().send(player, "mob-net.invalid-spawn-location");
-            }
-
+        StoredMob storedMob = readStoredMob(itemInHand);
+        if (storedMob == null) {
+            United.messenger().send(player, "mob-net.unknown-mob-type");
+            return;
         }
+
+        if (System.currentTimeMillis() - storedMob.catchTime() <= 500)
+            return;
+
+        // Calculate spawn position
+        Location eyeLocation = player.getEyeLocation();
+        Vector direction = eyeLocation.getDirection();
+        Block targetBlock = player.getTargetBlockExact(6);
+        Location spawnBlockLocation = targetBlock != null
+                ? targetBlock.getLocation().add(0, 1, 0)
+                : eyeLocation.add(direction.multiply(6));
+
+        if (!spawnBlockLocation.getBlock().getType().isAir()) {
+            United.messenger().send(player, "mob-net.invalid-spawn-location");
+            return;
+        }
+
+        var spawnLocation = spawnBlockLocation.add(0.5, 0.5, 0.5);
+        EntityType capturedEntityType = storedMob.snapshot().getEntityType();
+        if (!LandsHook.isAllowed(player, spawnLocation, PermissionType.PLACE, capturedEntityType)) {
+            United.messenger().send(player, "mob-net.no-release-permission");
+            return;
+        }
+        if (isHostileInPeaceful(spawnLocation.getWorld(), capturedEntityType)) {
+            United.messenger().send(player, "mob-net.invalid-spawn-location");
+            return;
+        }
+
+        Entity newMob = storedMob.snapshot().createEntity(spawnLocation);
+        if (newMob == null || !newMob.isValid()) {
+            United.messenger().send(player, "mob-net.invalid-spawn-location");
+            return;
+        }
+        if (storedMob.legacyName() != null) {
+            newMob.customName(storedMob.legacyName());
+        }
+
+        int currentAmount = itemInHand.getAmount();
+        if (currentAmount > 1) {
+            itemInHand.setAmount(currentAmount - 1);
+        } else {
+            player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
+        }
+
+        ParticleBuilder particles = new ParticleBuilder(Particle.HAPPY_VILLAGER);
+        particles.count(100).location(spawnLocation).offset(1, 1, 1).spawn();
+        player.playSound(player.getLocation(), "ui.toast.out", 1.0f, 1.0f);
+    }
+
+    private StoredMob readStoredMob(ItemStack item) {
+        PersistentDataContainer data = item.getItemMeta().getPersistentDataContainer();
+        String snapshotData = data.get(mobDataKey, PersistentDataType.STRING);
+        if (snapshotData == null) {
+            return readLegacyMob(item);
+        }
+        Long catchTime = data.get(catchTimeKey, PersistentDataType.LONG);
+        try {
+            EntitySnapshot snapshot = Bukkit.getEntityFactory().createEntitySnapshot(snapshotData);
+            return new StoredMob(snapshot, catchTime == null ? 0 : catchTime, null);
+        } catch (IllegalArgumentException e) {
+            United.logger().error("Could not read mob net entity data: " + e);
+            return null;
+        }
+    }
+
+    private StoredMob readLegacyMob(ItemStack item) {
+        JsonObject itemJson = Bukkit.getUnsafe().serializeItemAsJson(item);
+        if (!(itemJson.get("components") instanceof JsonObject components)) {
+            return null;
+        }
+        if (!(components.get("minecraft:custom_data") instanceof JsonObject customData)) {
+            return null;
+        }
+        EntityType entityType = resolveEntityType(getString(customData, "ulc_type"));
+        if (entityType == null) {
+            return null;
+        }
+
+        StringBuilder snbt = new StringBuilder("{id:").append(quote(entityType.getKey().asString()));
+        snbt.append(",Age:").append(getInt(customData, "ulc_age"));
+        snbt.append(",Variant:").append(getInt(customData, "ulc_variant2"));
+        snbt.append(",CollarColor:").append(getInt(customData, "ulc_collarColor")).append('b');
+        snbt.append(",Tame:").append(getInt(customData, "ulc_tame")).append('b');
+        String variant = getString(customData, "ulc_variant");
+        if (!variant.isEmpty()) {
+            snbt.append(",variant:").append(quote(variant));
+        }
+        String mobType = getString(customData, "ulc_mtype");
+        if (!mobType.isEmpty()) {
+            snbt.append(",Type:").append(quote(mobType));
+        }
+        if (customData.get("ulc_owner") instanceof JsonArray owner && owner.size() == 4) {
+            snbt.append(",Owner:[I;");
+            for (int i = 0; i < 4; i++) {
+                if (i > 0) {
+                    snbt.append(',');
+                }
+                snbt.append(owner.get(i).getAsInt());
+            }
+            snbt.append(']');
+        }
+        snbt.append('}');
+
+        try {
+            EntitySnapshot snapshot = Bukkit.getEntityFactory().createEntitySnapshot(snbt.toString());
+            Component legacyName = parseLegacyName(getString(customData, "ulc_customName"));
+            return new StoredMob(snapshot, getLong(customData, "ulc_catchtime"), legacyName);
+        } catch (IllegalArgumentException e) {
+            United.logger().error("Could not read legacy mob net data: " + e);
+            return null;
+        }
+    }
+
+    private Component parseLegacyName(String rawName) {
+        if (rawName.isEmpty()) {
+            return null;
+        }
+        try {
+            return GsonComponentSerializer.gson().deserialize(rawName);
+        } catch (RuntimeException e) {
+            return Component.text(rawName);
+        }
+    }
+
+    private static String getString(JsonObject json, String key) {
+        JsonElement element = json.get(key);
+        return element != null && element.isJsonPrimitive() ? element.getAsString() : "";
+    }
+
+    private static int getInt(JsonObject json, String key) {
+        JsonElement element = json.get(key);
+        return element != null && element.isJsonPrimitive() ? element.getAsInt() : 0;
+    }
+
+    private static long getLong(JsonObject json, String key) {
+        JsonElement element = json.get(key);
+        return element != null && element.isJsonPrimitive() ? element.getAsLong() : 0;
+    }
+
+    private static String quote(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    private boolean isHostileInPeaceful(World world, EntityType entityType) {
+        Class<? extends Entity> entityClass = entityType.getEntityClass();
+        return world.getDifficulty() == Difficulty.PEACEFUL
+                && entityClass != null
+                && Enemy.class.isAssignableFrom(entityClass);
     }
 
     private EntityType resolveEntityType(String name) {
