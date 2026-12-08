@@ -47,7 +47,10 @@ import static org.unitedlands.skills.Utils.canActivate;
 @UnitedListener
 public class HunterAbilities implements Listener {
     private final SkillTimers timers = new SkillTimers();
-    private final HashMap<LivingEntity, Long> bleedingDurations = new HashMap<>();
+    private final HashMap<LivingEntity, Bleeding> bleedingDurations = new HashMap<>();
+
+    private record Bleeding(UUID attackerId, long endsAt) {
+    }
 
     private Set<UUID> retrieverArrows = new HashSet<>();
     private Set<UUID> piercingArrows = new HashSet<>();
@@ -105,21 +108,17 @@ public class HunterAbilities implements Listener {
             return;
         }
         Entity entity = event.getDamager();
-        if (counterAttack.isSuccessful()) {
-            event.setCancelled(true);
-            double damage = event.getDamage() / 2;
-            if (entity instanceof Player) {
-                return;
-            }
-            if (player.getHealth() == 1) {
-                return;
-            }
-            if (entity instanceof LivingEntity) {
-                spawnBleedingParticles(entity, 100);
-                ((LivingEntity) entity).damage(damage);
-                counterAttack.notifyActivation();
-            }
+        if (entity instanceof Player || !(entity instanceof LivingEntity attacker)) {
+            return;
         }
+        if (!counterAttack.isSuccessful()) {
+            return;
+        }
+        event.setCancelled(true);
+        spawnBleedingParticles(attacker, 100);
+        attacker.setKiller(player);
+        attacker.damage(event.getDamage() / 2);
+        counterAttack.notifyActivation();
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -146,7 +145,8 @@ public class HunterAbilities implements Listener {
                 return;
             }
             int bleedingTimeInSeconds = 15;
-            bleedingDurations.put(entity, System.currentTimeMillis() + (bleedingTimeInSeconds * 1000L));
+            bleedingDurations.put(entity, new Bleeding(player.getUniqueId(),
+                    System.currentTimeMillis() + (bleedingTimeInSeconds * 1000L)));
         }
     }
 
@@ -156,12 +156,17 @@ public class HunterAbilities implements Listener {
                 return;
             }
             long now = System.currentTimeMillis();
-            for (Map.Entry<LivingEntity, Long> entry : new ArrayList<>(bleedingDurations.entrySet())) {
+            for (Map.Entry<LivingEntity, Bleeding> entry : new ArrayList<>(bleedingDurations.entrySet())) {
                 LivingEntity entity = entry.getKey();
-                boolean hasStoppedBleeding = ((entry.getValue() - now) / 1000L) <= 0;
+                Bleeding bleeding = entry.getValue();
+                boolean hasStoppedBleeding = ((bleeding.endsAt() - now) / 1000L) <= 0;
                 if (hasStoppedBleeding || !entity.isValid()) {
                     bleedingDurations.remove(entity);
                     continue;
+                }
+                Player attacker = Bukkit.getPlayer(bleeding.attackerId());
+                if (attacker != null) {
+                    entity.setKiller(attacker);
                 }
                 spawnBleedingParticles(entity, 50);
                 entity.damage(2);
