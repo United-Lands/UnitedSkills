@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
@@ -14,8 +15,7 @@ import org.bukkit.entity.Player;
 import org.unitedlands.classes.BaseCommandHandler;
 import org.unitedlands.interfaces.IMessageProvider;
 import org.unitedlands.skills.UnitedSkills;
-import org.unitedlands.skills.Utils;
-import org.unitedlands.skills.points.PlayerConfiguration;
+import org.unitedlands.skills.points.PointsManager;
 import org.unitedlands.utils.Messenger;
 
 public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
@@ -27,7 +27,7 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
         super(plugin, messageProvider);
     }
 
-    protected abstract boolean apply(PlayerConfiguration playerConfiguration, String jobName, int amount);
+    protected abstract boolean apply(PointsManager pointsManager, UUID uuid, String jobName, int amount);
 
     protected abstract String successMessageKey();
 
@@ -75,20 +75,21 @@ public abstract class PointsHandler extends BaseCommandHandler<UnitedSkills> {
             return;
         }
 
-        PlayerConfiguration playerConfiguration = Utils.getPlayerConfiguration(player);
+        PointsManager pointsManager = plugin.getPointsManager();
+        UUID uuid = player.getUniqueId();
         Map<String, String> replacements = new HashMap<>();
         replacements.put("player-name", player.getName());
         replacements.put("job-name", jobName);
         replacements.put("amount", String.valueOf(amount));
         replacements.put("points", String.valueOf(amount));
 
-        if (!apply(playerConfiguration, jobName, amount)) {
-            replacements.put("current-points", String.valueOf(playerConfiguration.getJobPoints(jobName)));
-            send(sender, "messages.points-error-not-enough", replacements);
-            return;
+        boolean applied = apply(pointsManager, uuid, jobName, amount);
+        if (!applied) {
+            replacements.put("current-points", String.valueOf(pointsManager.getPoints(uuid, jobName)));
         }
+        pointsManager.evictIfOffline(uuid);
 
-        send(sender, successMessageKey(), replacements);
+        send(sender, applied ? successMessageKey() : "messages.points-error-not-enough", replacements);
     }
 
     private void send(CommandSender sender, String key, Map<String, String> replacements) {

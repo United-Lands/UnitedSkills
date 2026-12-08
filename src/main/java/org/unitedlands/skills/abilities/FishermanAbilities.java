@@ -33,6 +33,7 @@ import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
 
 import java.util.*;
@@ -41,14 +42,13 @@ import static org.unitedlands.skills.Utils.canActivate;
 
 public class FishermanAbilities implements Listener {
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
+    private final SkillTimers timers = new SkillTimers();
 
     public FishermanAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onRareCatchFish(PlayerFishEvent event) {
     
         var player = event.getPlayer();
@@ -66,7 +66,7 @@ public class FishermanAbilities implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTreasureHunterFish(PlayerFishEvent event) {
         var player = event.getPlayer();
         if (!isFisherman(player)) {
@@ -148,20 +148,20 @@ public class FishermanAbilities implements Listener {
         if (!isFisherman(player)) {
             return;
         }
-        ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, cooldowns, durations);
+        ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, timers);
         if (canActivate(event, "FISHING_ROD", grapple)) {
             event.setCancelled(true);
             grapple.activate();
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onGrapple(PlayerFishEvent event) {
         var player = event.getPlayer();
         if (!isFisherman(player)) {
             return;
         }
-        ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, cooldowns, durations);
+        ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, timers);
         if (!grapple.isActive()) {
             return;
         }
@@ -202,7 +202,7 @@ public class FishermanAbilities implements Listener {
         if ((event.getEntity() instanceof FishHook fishHook)
                 && (event.getEntity().getShooter() instanceof Player player)) {
 
-            ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, cooldowns, durations);
+            ActiveSkill grapple = new ActiveSkill(player, SkillType.GRAPPLE, timers);
             if (!grapple.isActive()) {
                 return;
             }
@@ -216,14 +216,21 @@ public class FishermanAbilities implements Listener {
                 armorStand.setArms(false);
                 armorStand.setMarker(true);
                 armorStand.setBasePlate(false);
+                armorStand.setPersistent(false);
                 fishHook.setGravity(false);
                 fishHook.setMetadata("stuckBlock", new FixedMetadataValue(unitedSkills, ""));
+                Bukkit.getScheduler().runTaskTimer(unitedSkills, task -> {
+                    if (!fishHook.isValid() || !armorStand.isValid()) {
+                        armorStand.remove();
+                        task.cancel();
+                    }
+                }, 20L, 20L);
             }
         }
 
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHookedUse(PlayerFishEvent event) {
         var player = event.getPlayer();
         if (!isFisherman(player)) {
@@ -289,7 +296,7 @@ public class FishermanAbilities implements Listener {
         equipment.setArmorContents(armor.toArray(new ItemStack[4]));
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onLuckyCatch(PlayerFishEvent event) {
         var player = event.getPlayer();
         if (!isFisherman(player)) {

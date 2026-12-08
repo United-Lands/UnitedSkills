@@ -10,6 +10,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
@@ -26,19 +27,17 @@ import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
 import static org.unitedlands.skills.Utils.wasRecentlyPlaced;
 
 public class MinerAbilities implements Listener {
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
+    private final SkillTimers timers = new SkillTimers();
 
     public MinerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -50,7 +49,7 @@ public class MinerAbilities implements Listener {
         if (!isMiner(player)) {
             return;
         }
-        ActiveSkill blastMining = new ActiveSkill(player, SkillType.BLAST_MINING, cooldowns, durations);
+        ActiveSkill blastMining = new ActiveSkill(player, SkillType.BLAST_MINING, timers);
         if (canActivate(event, "PICKAXE", blastMining)) {
             blastMining.activate();
         }
@@ -62,7 +61,7 @@ public class MinerAbilities implements Listener {
         if (!isMiner(player)) {
             return;
         }
-        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
+        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, timers);
         if (canActivate(event, "PICKAXE", frenzy)) {
             if (frenzy.activate()) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, frenzy.getDuration() * 20, 3));
@@ -98,7 +97,7 @@ public class MinerAbilities implements Listener {
             }
         }
 
-        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
+        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, timers);
         if (frenzy.isActive()) {
             List<String> whitedlistedMaterials = unitedSkills.getConfig().getStringList("frenzy-whitelist");
             if (!whitedlistedMaterials.contains(materialName)) {
@@ -113,7 +112,7 @@ public class MinerAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
         if (!isMiner(player)) {
@@ -127,12 +126,12 @@ public class MinerAbilities implements Listener {
             return;
         }
 
-        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, cooldowns, durations);
+        ActiveSkill frenzy = new ActiveSkill(player, SkillType.FRENZY, timers);
         if (frenzy.isActive()) {
             event.setExpToDrop(event.getExpToDrop() * (frenzy.getLevel() + 2));
             return;
         } else {
-            ActiveSkill blastMining = new ActiveSkill(player, SkillType.BLAST_MINING, cooldowns, durations);
+            ActiveSkill blastMining = new ActiveSkill(player, SkillType.BLAST_MINING, timers);
             if (blastMining.getLevel() == 0)
                 return;
             if (blastMining.isActive()) {

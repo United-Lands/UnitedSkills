@@ -4,7 +4,7 @@ main: org.unitedlands.skills.UnitedSkills
 api-version: 1.21
 depend:
   - Jobs
-  - Towny
+  - UnitedLands
   - UltimateTimber
   - LuckPerms
 authors: [ Maroon28 ]

@@ -1,12 +1,6 @@
 package org.unitedlands.skills.abilities;
 
 import com.destroystokyo.paper.ParticleBuilder;
-import com.palmergames.bukkit.towny.TownyAPI;
-import com.palmergames.bukkit.towny.object.Resident;
-import com.palmergames.bukkit.towny.object.Town;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -20,6 +14,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
@@ -31,22 +26,21 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
+import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
+import org.unitedlands.unitedlands.classes.PermissionType;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
 
 public class FarmerAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
-    TownyAPI towny = TownyAPI.getInstance();
+    private final SkillTimers timers = new SkillTimers();
 
     public FarmerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -58,13 +52,13 @@ public class FarmerAbilities implements Listener {
         if (!isFarmer(player)) {
             return;
         }
-        ActiveSkill skill = new ActiveSkill(player, SkillType.GREEN_THUMB, cooldowns, durations);
+        ActiveSkill skill = new ActiveSkill(player, SkillType.GREEN_THUMB, timers);
         if (canActivate(event, "HOE", skill)) {
             skill.activate();
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onCropPlant(BlockPlaceEvent event) {
 
         Player player = event.getPlayer();
@@ -121,7 +115,9 @@ public class FarmerAbilities implements Listener {
         ItemStack offhandItem = player.getInventory().getItemInOffHand();
         ItemStack handItem = player.getInventory().getItemInMainHand();
 
-        if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness(player)) {
+        if (isHoldingMushrooms(handItem, offhandItem)
+                && isAllowedHere(player, LandsHook.isAllowed(player, entity.getLocation(), PermissionType.INTERACT,
+                        entity.getType()))) {
             Location location = entity.getLocation();
             sendMushroomParticles(entity.getLocation());
             entity.remove();
@@ -150,7 +146,8 @@ public class FarmerAbilities implements Listener {
         ItemStack offhandItem = player.getInventory().getItemInOffHand();
         ItemStack handItem = player.getInventory().getItemInMainHand();
         if (block.getType().equals(Material.GRASS_BLOCK) || block.getType().equals(Material.DIRT)) {
-            if (isHoldingMushrooms(handItem, offhandItem) && isInOwnTownOrWilderness(player)) {
+            if (isHoldingMushrooms(handItem, offhandItem) && isAllowedHere(player,
+                    LandsHook.isAllowed(player, block.getLocation(), PermissionType.PLACE, Material.MYCELIUM))) {
                 event.setCancelled(true);
                 sendMushroomParticles(block.getLocation());
                 block.setType(Material.MYCELIUM);
@@ -192,24 +189,11 @@ public class FarmerAbilities implements Listener {
         } else return offhandItemType.equals(Material.BROWN_MUSHROOM) && handItemType.equals(Material.RED_MUSHROOM);
     }
 
-    private boolean isInOwnTownOrWilderness(Player player) {
-        Resident resident = towny.getResident(player);
-        Location location = player.getLocation();
-        if (towny.isWilderness(location)) {
-            return true;
+    private boolean isAllowedHere(Player player, boolean allowed) {
+        if (!allowed) {
+            Utils.notifyNotAllowedHere(player);
         }
-        Town town = towny.getTown(location);
-        TextComponent canOnlyUseInTown = Component.text("You can only use this skill in your town!", NamedTextColor.RED);
-
-        if (resident == null || town == null || resident.getTownOrNull() == null) {
-            player.sendActionBar(canOnlyUseInTown);
-            return false;
-        }
-        boolean isInTown = resident.getTownOrNull().equals(town);
-        if (!isInTown) {
-            player.sendActionBar(canOnlyUseInTown);
-        }
-        return isInTown;
+        return allowed;
     }
     @EventHandler
     public void onItemConsume(PlayerItemConsumeEvent event) {
@@ -232,7 +216,7 @@ public class FarmerAbilities implements Listener {
         player.setFoodLevel(foodLevel + level);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onCropBreak(BlockBreakEvent event) {
         Material material = event.getBlock().getType();
         Player player = event.getPlayer();
@@ -242,7 +226,7 @@ public class FarmerAbilities implements Listener {
         if (!isFarmer(player)) {
             return;
         }
-        ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, cooldowns, durations);
+        ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, timers);
         int level = greenThumb.getLevel();
         if (level == 0) {
             return;
@@ -285,7 +269,7 @@ public class FarmerAbilities implements Listener {
             return;
         }
 
-        ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, cooldowns, durations);
+        ActiveSkill greenThumb = new ActiveSkill(player, SkillType.GREEN_THUMB, timers);
 
         if (greenThumb.isSuccessful() && greenThumb.isActive()) {
             if (!isMaxAge(event.getBlock())) {

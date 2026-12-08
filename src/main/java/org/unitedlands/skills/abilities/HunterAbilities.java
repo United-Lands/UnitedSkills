@@ -31,6 +31,7 @@ import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
 
 import java.util.ArrayList;
@@ -44,8 +45,7 @@ import static org.unitedlands.skills.Utils.canActivate;
 
 public class HunterAbilities implements Listener {
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
+    private final SkillTimers timers = new SkillTimers();
     private final HashMap<LivingEntity, Long> bleedingDurations = new HashMap<>();
 
     private Set<UUID> retrieverArrows = new HashSet<>();
@@ -87,7 +87,7 @@ public class HunterAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player)) {
             return;
@@ -121,7 +121,7 @@ public class HunterAbilities implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPrecisionStrike(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player)) {
             return;
@@ -133,7 +133,7 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
-        ActiveSkill precisionStrike = new ActiveSkill(player, SkillType.PRECISION_STRIKE, cooldowns, durations);
+        ActiveSkill precisionStrike = new ActiveSkill(player, SkillType.PRECISION_STRIKE, timers);
         if (precisionStrike.getLevel() == 0) {
             return;
         }
@@ -174,7 +174,7 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
-        ActiveSkill precisionStrike = new ActiveSkill(player, SkillType.PRECISION_STRIKE, cooldowns, durations);
+        ActiveSkill precisionStrike = new ActiveSkill(player, SkillType.PRECISION_STRIKE, timers);
         // The skill should either activate with an axe or a sword.
         if (canActivate(event, "_AXE", precisionStrike) || canActivate(event, "SWORD", precisionStrike)) {
             precisionStrike.activate();
@@ -187,7 +187,7 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
-        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, cooldowns, durations);
+        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
         if (canActivate(event, "BOW", focus)) {
             focus.activate();
         }
@@ -292,7 +292,7 @@ public class HunterAbilities implements Listener {
         piercingArrows.remove(id);
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onMobDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player damager)) {
             return;
@@ -319,7 +319,7 @@ public class HunterAbilities implements Listener {
             criticalHit.notifyActivation();
             event.setDamage(event.getDamage() * 2);
         }
-        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, cooldowns, durations);
+        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
         if (focus.isActive()) {
             if (event.getDamager() instanceof Arrow arrow) {
                 if (arrow.hasMetadata("focused")) {
@@ -338,7 +338,7 @@ public class HunterAbilities implements Listener {
         if (!isHunter(player)) {
             return;
         }
-        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, cooldowns, durations);
+        ActiveSkill focus = new ActiveSkill(player, SkillType.FOCUS, timers);
         if (focus.getLevel() == 0) {
             return;
         }

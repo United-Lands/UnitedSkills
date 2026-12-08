@@ -6,16 +6,14 @@ import com.gamingmesh.jobs.container.JobsPlayer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import org.unitedlands.skills.points.PlayerConfiguration;
 import org.unitedlands.skills.skill.ActiveSkill;
+import org.unitedlands.utils.Messenger;
 
 
 public class Utils {
@@ -101,16 +99,9 @@ public class Utils {
         return false;
     }
 
-    @NotNull
-    public static PlayerConfiguration getPlayerConfiguration(OfflinePlayer player) {
-        return new PlayerConfiguration(UnitedSkills.getInstance(), player);
-    }
-
-    public static PlayerConfiguration getPlayerConfiguration(CommandSender sender) {
-        if (sender instanceof Player player) {
-            return new PlayerConfiguration(UnitedSkills.getInstance(), player);
-        }
-        return null;
+    public static void notifyNotAllowedHere(Player player) {
+        var messageProvider = UnitedSkills.getInstance().getMessageProvider();
+        player.sendActionBar(Messenger.getMessage(messageProvider.get("messages.skill-not-allowed-here")));
     }
 
     public static Jobs getJobs() {

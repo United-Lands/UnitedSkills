@@ -13,6 +13,7 @@ import org.unitedlands.skills.events.PlayerJoinServerEvent;
 import org.unitedlands.skills.hooks.UnitedSkillsPlaceholders;
 import org.unitedlands.skills.listeners.UnitedLandsEventsListeners;
 import org.unitedlands.skills.points.JobsListener;
+import org.unitedlands.skills.points.PointsManager;
 import org.unitedlands.skills.skill.SkillFile;
 
 public final class UnitedSkills extends JavaPlugin {
@@ -22,6 +23,7 @@ public final class UnitedSkills extends JavaPlugin {
     private MessageProvider messageProvider;
     private PermissionsManager permissions;
     private SkillFile skillFile;
+    private PointsManager pointsManager;
 
     @Override
     public void onEnable() {
@@ -39,9 +41,21 @@ public final class UnitedSkills extends JavaPlugin {
         skillFile = new SkillFile(this);
         skillFile.createSkillsFile();
 
+        pointsManager = new PointsManager(this);
+        for (var player : getServer().getOnlinePlayers()) {
+            pointsManager.handleJoin(player);
+        }
+
         registerCommands();
         registerListeners();
         registerPlaceholderExpansion();
+    }
+
+    @Override
+    public void onDisable() {
+        if (pointsManager != null) {
+            pointsManager.shutdown();
+        }
     }
 
     private void registerCommands() {
@@ -105,5 +119,9 @@ public final class UnitedSkills extends JavaPlugin {
 
     public SkillFile getSkillFile() {
         return skillFile;
+    }
+
+    public PointsManager getPointsManager() {
+        return pointsManager;
     }
 }

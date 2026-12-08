@@ -6,7 +6,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.skills.UnitedSkills;
-import org.unitedlands.skills.points.PlayerConfiguration;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 
@@ -114,7 +113,6 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
     }
 
     private int getPoints(OfflinePlayer player, String jobName) {
-        PlayerConfiguration playerConfiguration = new PlayerConfiguration(unitedSkills, player);
-        return playerConfiguration.getFileConfiguration().getInt(jobName.toLowerCase() + "-points");
+        return unitedSkills.getPointsManager().getPoints(player.getUniqueId(), jobName);
     }
 }

@@ -3,6 +3,7 @@ package org.unitedlands.skills;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.user.User;
+import net.luckperms.api.node.NodeEqualityPredicate;
 import net.luckperms.api.node.types.PermissionNode;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -55,6 +56,11 @@ public final class PermissionsManager {
 
     // Grant the correct permission to the player.
     private void grant(Player player, Collection<String> nodes) {
+        User loadedUser = luckPerms.getUserManager().getUser(player.getUniqueId());
+        if (loadedUser != null && nodes.stream().allMatch(n -> loadedUser.data()
+                .contains(PermissionNode.builder(n).value(true).build(), NodeEqualityPredicate.EXACT).asBoolean())) {
+            return;
+        }
         luckPerms.getUserManager().modifyUser(player.getUniqueId(), (User user) -> {
             boolean changed = false;
             for (String n : nodes) {

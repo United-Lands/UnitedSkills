@@ -21,15 +21,16 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.Utils;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
+import org.unitedlands.unitedlands.classes.PermissionType;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.canActivate;
 import static org.unitedlands.skills.Utils.wasRecentlyPlaced;
@@ -38,8 +39,7 @@ public class DiggerAbilities implements Listener {
     private static final int[][] MINING_COORD_OFFSETS = new int[][] { { 0, 0 }, { 0, -1 }, { -1, 0 }, { 0, 1 },
             { 1, 0 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, };
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
+    private final SkillTimers timers = new SkillTimers();
 
     public DiggerAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -128,7 +128,7 @@ public class DiggerAbilities implements Listener {
         if (!isDigger(player)) {
             return;
         }
-        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, cooldowns, durations);
+        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, timers);
         if (canActivate(event, "SHOVEL", tunneller)) {
             tunneller.activate();
         }
@@ -140,7 +140,7 @@ public class DiggerAbilities implements Listener {
         if (!isDigger(player)) {
             return;
         }
-        ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, cooldowns, durations);
+        ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, timers);
         if (canActivate(event, "SHOVEL", refiner)) {
             refiner.activate();
         }
@@ -152,7 +152,7 @@ public class DiggerAbilities implements Listener {
         if (!isDigger(player)) {
             return;
         }
-        ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, cooldowns, durations);
+        ActiveSkill refiner = new ActiveSkill(player, SkillType.REFINER, timers);
         if (!refiner.isActive()) {
             return;
         }
@@ -183,7 +183,7 @@ public class DiggerAbilities implements Listener {
         if (event.isCancelled()) {
             return;
         }
-        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, cooldowns, durations);
+        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, timers);
         if (!tunneller.isActive()) {
             return;
         }
@@ -198,7 +198,7 @@ public class DiggerAbilities implements Listener {
         boolean isZ = face == BlockFace.EAST || face == BlockFace.WEST;
 
         int blocksToBreak = 1;
-        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, cooldowns, durations);
+        ActiveSkill tunneller = new ActiveSkill(player, SkillType.TUNNELLER, timers);
         int level = tunneller.getLevel();
         if (level == 1)
             blocksToBreak = 2;
@@ -235,6 +235,9 @@ public class DiggerAbilities implements Listener {
 
             // Ensure the block is specifically designed to be mined by a shovel.
             if (!Tag.MINEABLE_SHOVEL.isTagged(neighbourBlockType))
+                continue;
+
+            if (!LandsHook.isAllowed(player, neighbourBlock.getLocation(), PermissionType.BREAK, neighbourBlockType))
                 continue;
 
             spawnBlockBreakParticles(neighbourBlock);

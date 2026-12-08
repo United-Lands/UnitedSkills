@@ -4,13 +4,15 @@ import com.gamingmesh.jobs.api.JobsLevelUpEvent;
 import com.gamingmesh.jobs.api.JobsPrePaymentEvent;
 import com.gamingmesh.jobs.container.JobProgression;
 import com.gamingmesh.jobs.container.JobsPlayer;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
-import org.bukkit.entity.Player;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.unitedlands.skills.UnitedSkills;
+
+import java.util.UUID;
 
 public class JobsListener implements Listener {
 
@@ -20,29 +22,32 @@ public class JobsListener implements Listener {
         this.unitedSkills = unitedSkills;
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
+        if (event.getLoginResult() == AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            unitedSkills.getPointsManager().preload(event.getUniqueId());
+        }
+    }
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-        PlayerConfiguration playerConfiguration = new PlayerConfiguration(unitedSkills, player);
+        unitedSkills.getPointsManager().handleJoin(event.getPlayer());
+    }
 
-        if (!player.hasPlayedBefore()) {
-            playerConfiguration.createFile();
-        } else if (!playerConfiguration.getFile().exists()) {
-            playerConfiguration.createFile();
-        }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        unitedSkills.getPointsManager().handleQuit(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onJobLevelUp(JobsLevelUpEvent event) {
         JobsPlayer jobsPlayer = event.getPlayer();
-        OfflinePlayer player = Bukkit.getOfflinePlayer(jobsPlayer.getUniqueId());
-        PlayerConfiguration playerConfiguration = new PlayerConfiguration(unitedSkills, player);
+        UUID uuid = jobsPlayer.getUniqueId();
+        PointsManager pointsManager = unitedSkills.getPointsManager();
         String name = event.getJob().getName();
-        if (name.equals("Hunter") && getJobsLevel(jobsPlayer, name) % 5 == 0) {
-            playerConfiguration.increaseJobPoints(name, 2);
-            return;
-        }
-        playerConfiguration.increaseJobPoints(name, 1);
+        int points = name.equals("Hunter") && getJobsLevel(jobsPlayer, name) % 5 == 0 ? 2 : 1;
+        pointsManager.addPoints(uuid, name, points);
+        pointsManager.evictIfOffline(uuid);
     }
 
     @EventHandler

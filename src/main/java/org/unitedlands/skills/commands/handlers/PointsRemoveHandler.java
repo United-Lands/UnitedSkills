@@ -2,7 +2,9 @@ package org.unitedlands.skills.commands.handlers;
 
 import org.unitedlands.interfaces.IMessageProvider;
 import org.unitedlands.skills.UnitedSkills;
-import org.unitedlands.skills.points.PlayerConfiguration;
+import org.unitedlands.skills.points.PointsManager;
+
+import java.util.UUID;
 
 public class PointsRemoveHandler extends PointsHandler {
 
@@ -11,8 +13,8 @@ public class PointsRemoveHandler extends PointsHandler {
     }
 
     @Override
-    protected boolean apply(PlayerConfiguration playerConfiguration, String jobName, int amount) {
-        return playerConfiguration.decreaseJobPoints(jobName, amount);
+    protected boolean apply(PointsManager pointsManager, UUID uuid, String jobName, int amount) {
+        return pointsManager.removePoints(uuid, jobName, amount);
     }
 
     @Override

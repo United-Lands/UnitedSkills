@@ -27,16 +27,16 @@ import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.MessageProvider;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.Utils;
+import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
-import org.unitedlands.utils.Logger;
+import org.unitedlands.unitedlands.classes.PermissionType;
 import org.unitedlands.utils.Messenger;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import com.destroystokyo.paper.ParticleBuilder;
-import com.palmergames.bukkit.towny.TownyAPI;
 
 import de.tr7zw.nbtapi.NBT;
 
@@ -107,31 +107,10 @@ public class MobNetAbilities implements Listener {
             return;
         }
 
-        // Check if player has Towny permissions to catch mobs in the provided location
-        var towny = TownyAPI.getInstance();
-        if (towny != null) {
-            var location = event.getRightClicked().getLocation();
-
-            // Catching in the wilderness is allowed by default, only perform checks when in
-            // a town.
-            if (!towny.isWilderness(location)) {
-                var town = towny.getTown(location);
-                var resident = TownyAPI.getInstance().getResident(player);
-                if (town != null && resident != null) {
-                    // Only check further in non-ruined towns
-                    if (!town.isRuined()) {
-                        // If player is not in their own town, check the trust list
-                        if (!resident.hasTown() || (resident.hasTown() && !resident.getTownOrNull().equals(town))) {
-                            var trustList = town.getTrustedResidents();
-                            if (!trustList.contains(resident)) {
-                                Messenger.sendMessage(player, messageProvider.get("messages.no-catch-permission"),
-                                        null, messageProvider.get("messages.prefix"));
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
+        if (!LandsHook.isAllowed(player, mob.getLocation(), PermissionType.INTERACT, mob.getType())) {
+            Messenger.sendMessage(player, messageProvider.get("messages.no-catch-permission"), null,
+                    messageProvider.get("messages.prefix"));
+            return;
         }
 
         if (isHostileMobNet && isHunter(player)) {
@@ -311,6 +290,11 @@ public class MobNetAbilities implements Listener {
                     return;
 
                 var spawnLocation = spawnBlockLocation.add(0.5, 0.5, 0.5);
+                if (!LandsHook.isAllowed(player, spawnLocation, PermissionType.PLACE, capturedEntityType)) {
+                    Messenger.sendMessage(player, messageProvider.get("messages.no-release-permission"), null,
+                            messageProvider.get("messages.prefix"));
+                    return;
+                }
                 var newMob = player.getWorld().spawnEntity(spawnLocation, capturedEntityType);
 
                 String customName = NBT.get(itemInHand, nbt -> (String) nbt.getString("ulc_customName"));

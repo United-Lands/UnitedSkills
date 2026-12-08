@@ -4,8 +4,6 @@ import com.destroystokyo.paper.ParticleBuilder;
 import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.actions.BlockActionInfo;
 import com.gamingmesh.jobs.container.ActionType;
-import com.palmergames.bukkit.towny.object.TownyPermission;
-import com.palmergames.bukkit.towny.utils.PlayerCacheUtil;
 import com.songoda.ultimatetimber.api.UltimateTimberApi;
 import com.songoda.ultimatetimber.api.event.TreeFallEvent;
 
@@ -25,22 +23,22 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.skills.UnitedSkills;
+import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.skill.ActiveSkill;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.skills.skill.SkillTimers;
 import org.unitedlands.skills.skill.SkillType;
+import org.unitedlands.unitedlands.classes.PermissionType;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.UUID;
 
 import static org.unitedlands.skills.Utils.*;
 
 public class WoodcutterAbilities implements Listener {
 
     private final UnitedSkills unitedSkills;
-    private final HashMap<UUID, Long> cooldowns = new HashMap<>();
-    private final HashMap<UUID, Long> durations = new HashMap<>();
+    private final SkillTimers timers = new SkillTimers();
 
     public WoodcutterAbilities(UnitedSkills unitedSkills) {
         this.unitedSkills = unitedSkills;
@@ -52,7 +50,7 @@ public class WoodcutterAbilities implements Listener {
         if (!isWoodCutter(player)) {
             return;
         }
-        ActiveSkill treeFeller = new ActiveSkill(player, SkillType.TREE_FELLER, cooldowns, durations);
+        ActiveSkill treeFeller = new ActiveSkill(player, SkillType.TREE_FELLER, timers);
         if (canActivate(event, "_AXE", treeFeller)) {
             treeFeller.activate();
             event.setCancelled(true);
@@ -67,10 +65,18 @@ public class WoodcutterAbilities implements Listener {
             event.setCancelled(true);
             return;
         }
-        ActiveSkill treeFeller = new ActiveSkill(player, SkillType.TREE_FELLER, cooldowns, durations);
+        ActiveSkill treeFeller = new ActiveSkill(player, SkillType.TREE_FELLER, timers);
         if (!treeFeller.isActive()) {
             event.setCancelled(true);
             return;
+        }
+        for (TreeBlock<Block> treeBlock : event.getDetectedTree().getDetectedTreeBlocks().getAllTreeBlocks()) {
+            Block block = treeBlock.getBlock();
+            if (!LandsHook.isAllowed(player, block.getLocation(), PermissionType.BREAK, block.getType())) {
+                notifyNotAllowedHere(player);
+                event.setCancelled(true);
+                return;
+            }
         }
         int counter = 0;
         for (TreeBlock<Block> treeBlock : event.getDetectedTree().getDetectedTreeBlocks().getLogBlocks()) {
@@ -86,7 +92,9 @@ public class WoodcutterAbilities implements Listener {
         if (reforestation.getLevel() == 0) {
             return;
         }
-        if (reforestation.isSuccessful()) {
+        if (reforestation.isSuccessful() && LandsHook.isAllowed(player,
+                event.getDetectedTree().getDetectedTreeBlocks().getInitialLogBlock().getLocation(),
+                PermissionType.PLACE)) {
             SaplingManager saplingManager = UltimateTimberApi.getSaplingManager();
             DetectedTree tree = event.getDetectedTree();
             Bukkit.getScheduler().runTask(unitedSkills, () -> {
@@ -107,25 +115,15 @@ public class WoodcutterAbilities implements Listener {
         }
     }
 
-    @EventHandler (priority = EventPriority.LOW)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPreciseCut(BlockBreakEvent event) {
         Player player = event.getPlayer();
-        if (event.isCancelled())
-        {
-            return;
-        }
         if (!isWoodCutter(player)) {
             return;
         }
         Skill precisionCutting = new Skill(player, SkillType.PRECISION_CUTTING);
         Material material = event.getBlock().getType();
         if (!material.toString().contains("LOG")) {
-            return;
-        }
-
-        // Perform towny check to see if player is allowed to break blocks in that location
-        if (!PlayerCacheUtil.getCachePermission(player, event.getBlock().getLocation(), event.getBlock().getType(),
-                TownyPermission.ActionType.DESTROY)) {
             return;
         }
 

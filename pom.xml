@@ -36,7 +36,6 @@
         <dependency>
             <groupId>org.unitedlands</groupId>
             <artifactId>UnitedLib</artifactId>
-            <version>1.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -52,8 +51,9 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>com.palmergames.bukkit.towny</groupId>
-            <artifactId>towny</artifactId>
+            <groupId>org.unitedlands.unitedlands</groupId>
+            <artifactId>UnitedLands</artifactId>
+            <version>0.0.1</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
