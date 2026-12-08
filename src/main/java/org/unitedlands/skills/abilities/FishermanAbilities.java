@@ -6,6 +6,7 @@ import com.gamingmesh.jobs.container.ActionType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
@@ -25,7 +26,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
@@ -51,6 +52,7 @@ public class FishermanAbilities implements Listener {
     private static final List<EquipmentSlot> ARMOR_SLOTS = List.of(
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     private final SkillTimers timers = new SkillTimers();
+    private final NamespacedKey stuckHookKey = new NamespacedKey(UnitedSkills.instance(), "grapple-stuck-hook");
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onRareCatchFish(PlayerFishEvent event) {
@@ -182,8 +184,8 @@ public class FishermanAbilities implements Listener {
             return;
         }
         FishHook hook = event.getHook();
-        if (hook.hasMetadata("stuckBlock")) {
-            hook.removeMetadata("stuckBlock", UnitedSkills.instance());
+        if (hook.getPersistentDataContainer().has(stuckHookKey, PersistentDataType.BOOLEAN)) {
+            hook.getPersistentDataContainer().remove(stuckHookKey);
             Entity anchor = hook.getVehicle();
             if (anchor != null) {
                 anchor.remove();
@@ -225,7 +227,7 @@ public class FishermanAbilities implements Listener {
                 armorStand.setBasePlate(false);
                 armorStand.setPersistent(false);
                 fishHook.setGravity(false);
-                fishHook.setMetadata("stuckBlock", new FixedMetadataValue(UnitedSkills.instance(), ""));
+                fishHook.getPersistentDataContainer().set(stuckHookKey, PersistentDataType.BOOLEAN, true);
                 Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
                     if (!fishHook.isValid() || !armorStand.isValid()) {
                         armorStand.remove();

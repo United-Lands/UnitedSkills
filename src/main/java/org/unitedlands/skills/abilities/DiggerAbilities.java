@@ -187,7 +187,6 @@ public class DiggerAbilities implements Listener {
         createTunnel(player, block);
     }
 
-    @SuppressWarnings("deprecation")
     private void createTunnel(Player player, Block block) {
         BlockFace face = getFacingBlockFace(player);
         boolean isY = face != null && block.getRelative(face.getOppositeFace()).isEmpty();

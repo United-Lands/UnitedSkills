@@ -7,6 +7,7 @@ import com.gamingmesh.jobs.container.JobsPlayer;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -54,7 +55,7 @@ public class JobsListener implements Listener {
         if (event.getEntity() == null) {
             return;
         }
-        if (event.getEntity().hasMetadata("spawner-mob")) {
+        if (event.getEntity().getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER) {
             event.setAmount(event.getAmount() * 0.25);
         } else {
             event.setAmount(event.getAmount());

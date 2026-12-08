@@ -14,6 +14,8 @@ import org.unitedlands.skills.config.LootItem;
 import org.unitedlands.skills.skill.Skill;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 public class LootTable {
     private final UnitedDynamicSection<LootItem> loot;
@@ -30,13 +32,7 @@ public class LootTable {
      *         successful, null if otherwise
      */
     public ItemStack getRandomItem() {
-        for (String itemID : loot.keys()) {
-            LootItem lootItem = loot.get(itemID);
-            if (isSuccessful(lootItem)) {
-                return generateItem(lootItem);
-            }
-        }
-        return null;
+        return rollLoot(lootItem -> true);
     }
 
     /**
@@ -45,16 +41,7 @@ public class LootTable {
      */
     public ItemStack getRandomItem(Biome biome) {
         var biomeName = biome.key().asMinimalString().toUpperCase();
-        for (String itemID : loot.keys()) {
-            LootItem lootItem = loot.get(itemID);
-            if (!lootItem.biomes().contains(biomeName)) {
-                continue;
-            }
-            if (isSuccessful(lootItem)) {
-                return generateItem(lootItem);
-            }
-        }
-        return null;
+        return rollLoot(lootItem -> lootItem.biomes().contains(biomeName));
     }
 
     /**
@@ -64,16 +51,21 @@ public class LootTable {
      */
     public ItemStack getRandomItem(Block block) {
         String blockName = block.getType().toString();
+        return rollLoot(lootItem -> lootItem.blocks().contains(blockName));
+    }
+
+    private ItemStack rollLoot(Predicate<LootItem> isEligible) {
+        List<LootItem> successfulItems = new ArrayList<>();
         for (String itemID : loot.keys()) {
             LootItem lootItem = loot.get(itemID);
-            if (!lootItem.blocks().contains(blockName)) {
-                continue;
-            }
-            if (isSuccessful(lootItem)) {
-                return generateItem(lootItem);
+            if (isEligible.test(lootItem) && isSuccessful(lootItem)) {
+                successfulItems.add(lootItem);
             }
         }
-        return null;
+        if (successfulItems.isEmpty()) {
+            return null;
+        }
+        return generateItem(successfulItems.get(ThreadLocalRandom.current().nextInt(successfulItems.size())));
     }
 
     private boolean isSuccessful(LootItem lootItem) {

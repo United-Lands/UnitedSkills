@@ -124,6 +124,7 @@ public class FarmerAbilities implements Listener {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private void convertToMooshroom(Cow cow) {
         Entity leashHolder = cow.isLeashed() ? cow.getLeashHolder() : null;
         if (leashHolder != null) {

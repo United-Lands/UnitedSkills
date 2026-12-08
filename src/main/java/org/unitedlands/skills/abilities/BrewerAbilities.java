@@ -97,6 +97,7 @@ public class BrewerAbilities implements Listener {
         event.setBrewingTime(brewTime);
     }
 
+    @SuppressWarnings("deprecation")
     private Player getBrewingStandOwner(Block block) {
         if (!block.hasMetadata("jobsBrewingOwner")) {
             return null;

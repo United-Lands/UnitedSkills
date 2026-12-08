@@ -48,22 +48,27 @@ public class ActiveSkill extends Skill {
             return false;
         notifyActivation();
         timers.start(getType(), player.getUniqueId(), durationTime, cooldownTime);
-        sendBossBar();
+        sendBossBar(durationTime);
         return true;
     }
 
 
-    private void sendBossBar() {
+    private void sendBossBar(int durationSeconds) {
+        if (durationSeconds <= 0) {
+            return;
+        }
+        float durationMillis = durationSeconds * 1000F;
         BossBar bossBar = BossBar.bossBar(bossBarTitle(), 1, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
         player.showBossBar(bossBar);
         Bukkit.getScheduler().runTaskTimer(UnitedSkills.instance(), task -> {
-            if (bossBar.progress() <= 0.0) {
+            long remainingMillis = timers.remainingActiveMillis(getType(), player.getUniqueId());
+            if (remainingMillis <= 0) {
                 task.cancel();
                 player.hideBossBar(bossBar);
                 return;
             }
             bossBar.name(bossBarTitle());
-            bossBar.progress(Math.max(0.0F, (float) getSecondsLeft() / getDuration()));
+            bossBar.progress(Math.min(1.0F, remainingMillis / durationMillis));
         }, 0, 20L);
     }
 

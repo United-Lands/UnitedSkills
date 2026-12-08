@@ -312,6 +312,7 @@ public class MobNetAbilities implements Listener {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private StoredMob readLegacyMob(ItemStack item) {
         JsonObject itemJson = Bukkit.getUnsafe().serializeItemAsJson(item);
         if (!(itemJson.get("components") instanceof JsonObject components)) {
