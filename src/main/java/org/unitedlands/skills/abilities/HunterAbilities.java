@@ -6,7 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -207,13 +207,8 @@ public class HunterAbilities implements Listener {
             return;
         }
         Skill retriever = new Skill(player, SkillType.RETRIEVER);
-        if (retriever.getLevel() != 0) {
-            ItemStack bow = player.getInventory().getItemInMainHand();
-            if (!bow.containsEnchantment(Enchantment.INFINITY)) {
-                if (retriever.isSuccessful()) {
-                    retrieverArrows.add(arrow.getUniqueId());
-                }
-            }
+        if (arrow.getPickupStatus() == AbstractArrow.PickupStatus.ALLOWED && retriever.isSuccessful()) {
+            retrieverArrows.add(arrow.getUniqueId());
         }
         Skill piercing = new Skill(player, SkillType.PIERCING);
         if (piercing.isSuccessful()) {
