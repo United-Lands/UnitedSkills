@@ -43,7 +43,7 @@ public final class UnitedSkills extends JavaPlugin {
     }
 
     private void registerPlaceholderExpansion() {
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholders = new UnitedSkillsPlaceholders();
             placeholders.register();
         }

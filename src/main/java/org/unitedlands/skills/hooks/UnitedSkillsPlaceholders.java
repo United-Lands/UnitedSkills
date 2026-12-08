@@ -3,13 +3,26 @@ package org.unitedlands.skills.hooks;
 import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
-import org.unitedlands.skills.points.PointsManager;
+import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.SkillsConfig;
+import org.unitedlands.skills.config.UnitedSkillsConfig;
+import org.unitedlands.skills.points.PointsManager;
 import org.unitedlands.skills.skill.Skill;
 import org.unitedlands.skills.skill.SkillType;
 
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
+
+    private static final Map<String, SkillType> SKILLS = Arrays.stream(SkillType.values())
+            .collect(Collectors.toUnmodifiableMap(SkillType::getName, Function.identity()));
+
     @Override
     public @NotNull String getIdentifier() {
         return "unitedskills";
@@ -22,7 +35,7 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getVersion() {
-        return "1.0.0";
+        return UnitedSkills.instance().getPluginMeta().getVersion();
     }
 
     @Override
@@ -31,76 +44,73 @@ public class UnitedSkillsPlaceholders extends PlaceholderExpansion {
     }
 
     @Override
-    public String onRequest(OfflinePlayer player, @NotNull String params) {
-        if (player == null || player.getPlayer() == null) {
+    public String onRequest(OfflinePlayer offlinePlayer, @NotNull String params) {
+        if (offlinePlayer == null) {
             return null;
         }
-        try {
-            return resolve(player, params);
-        } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+        Player player = offlinePlayer.getPlayer();
+        if (player == null) {
             return null;
         }
-    }
-
-    private String resolve(OfflinePlayer player, String params) {
-        params = PlaceholderAPI.setBracketPlaceholders(player, params);
-        params = setBracketPlaceholders(player, params);
-        String[] args = params.split("_");
-        switch (args[0]) {
-            case "points" -> {
-                return String.valueOf(getPoints(player, args[1]));
-            }
+        String[] args = expandNested(player, params).split("_");
+        return switch (args[0]) {
+            case "points" -> args.length < 2 ? null
+                    : String.valueOf(PointsManager.instance().getPoints(player.getUniqueId(), args[1]));
             case "has-skill" -> {
-                Skill skill = getSkillFromArg(player, args[1]);
-                if (skill.getLevel() != 0) {
-                    return "true";
-                } else {
-                    return "false";
-                }
+                SkillType type = args.length < 2 ? null : skillType(args[1]);
+                yield type == null ? null : String.valueOf(new Skill(player, type).getLevel() != 0);
             }
             case "has-level" -> {
-                Skill skill = getSkillFromArg(player, args[1]);
-                int targetLevel = Integer.parseInt(args[2]);
-                int actualLevel = skill.getLevel();
-                return String.valueOf(targetLevel <= actualLevel);
+                Boolean reached = hasReachedLevel(player, args);
+                yield reached == null ? null : String.valueOf(reached);
             }
             case "gui-level-color" -> {
-                Skill skill = getSkillFromArg(player, args[1]);
-                int targetLevel = Integer.parseInt(args[2]);
-                int actualLevel = skill.getLevel();
-                if (targetLevel <= actualLevel) {
-                    // Dark Green
-                    return "#1E8909";
-                } else {
-                    // Dark Red
-                    return "#AD240C";
+                Boolean reached = hasReachedLevel(player, args);
+                if (reached == null) {
+                    yield null;
                 }
+                UnitedSkillsConfig config = UnitedSkillsConfig.get();
+                yield reached ? config.guiLevelColorUnlocked() : config.guiLevelColorLocked();
             }
-            case "is-active-skill" -> {
-                // if the cooldown is not 0, that means it exists and it's an active skill
-                return String.valueOf(SkillsConfig.get().skills().get(args[1]).get("1").cooldownOrZero() != 0);
-            }
-            // %unitedskills_value_<skill>_<level>_<data-point>%
-            // data-point can be cooldown, duration, price, or points
-            case "value" -> {
-                return String.valueOf(SkillsConfig.get().skills().get(args[1]).get(args[2]).value(args[3]));
-            }
+            case "is-active-skill" -> args.length < 2 ? null
+                    : String.valueOf(SkillsConfig.level(args[1], 1).cooldownOrZero() != 0);
+            case "value" -> args.length < 4 ? null
+                    : String.valueOf(SkillsConfig.get().skills().get(args[1]).get(args[2]).value(args[3]));
+            default -> null;
+        };
+    }
+
+    private String expandNested(Player player, String params) {
+        if (params.indexOf('{') >= 0) {
+            params = PlaceholderAPI.setBracketPlaceholders(player, params);
         }
-        return null;
+        if (params.indexOf('[') >= 0) {
+            params = PlaceholderAPI.setPlaceholders(player, params.replace('[', '%').replace(']', '%'));
+        }
+        return params;
     }
 
-    private String setBracketPlaceholders(OfflinePlayer player, String params) {
-        String extractedPlaceholder = params.replace("[a-zA-Z]+\\[.*_[a-zA-Z]+", "$0");
-        String parsedPlaceholder = PlaceholderAPI.setPlaceholders(player, extractedPlaceholder.replace("[", "%").replace("]", "%"));
-        return params.replace(extractedPlaceholder, parsedPlaceholder);
+    private Boolean hasReachedLevel(Player player, String[] args) {
+        if (args.length < 3) {
+            return null;
+        }
+        SkillType type = skillType(args[1]);
+        Integer targetLevel = parseLevel(args[2]);
+        if (type == null || targetLevel == null) {
+            return null;
+        }
+        return targetLevel <= new Skill(player, type).getLevel();
     }
 
-    private Skill getSkillFromArg(OfflinePlayer player, String arg) {
-        String skillType = arg.toUpperCase().replace("-", "_");
-        return new Skill(player.getPlayer(), SkillType.valueOf(skillType));
+    private SkillType skillType(String name) {
+        return SKILLS.get(name.toLowerCase(Locale.ROOT));
     }
 
-    private int getPoints(OfflinePlayer player, String jobName) {
-        return PointsManager.instance().getPoints(player.getUniqueId(), jobName);
+    private Integer parseLevel(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

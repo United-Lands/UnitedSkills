@@ -1,5 +1,9 @@
 pyrotechnic-modifier:
   blast-strength: 0.2
+# Colors returned by %unitedskills_gui-level-color_<skill>_<level>%
+gui-level-colors:
+  unlocked: "#1E8909"
+  locked: "#AD240C"
 exposure-therapy:
   - HARMING
   - SLOWNESS

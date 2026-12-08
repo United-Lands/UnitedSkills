@@ -20,7 +20,7 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.unitedlands.annotations.UnitedListener;
-import org.unitedlands.skills.LootTable;
+import org.unitedlands.skills.LootTables;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
 import org.unitedlands.skills.hooks.LandsHook;
 import org.unitedlands.skills.Utils;
@@ -60,8 +60,7 @@ public class DiggerAbilities implements Listener {
             return;
         }
 
-        LootTable mineralFinderLootTable = new LootTable(UnitedSkillsConfig.get().mineralFinderLoot(), mineralFinder);
-        ItemStack randomItem = mineralFinderLootTable.getRandomItem(block);
+        ItemStack randomItem = LootTables.mineralFinder().roll(mineralFinder, block);
         if (randomItem != null) {
             block.getWorld().dropItem(block.getLocation().toCenterLocation(), randomItem);
             mineralFinder.notifyActivation();
@@ -87,9 +86,7 @@ public class DiggerAbilities implements Listener {
             return;
         }
 
-        LootTable archaeologistLootTable = new LootTable(UnitedSkillsConfig.get().archaeologistLoot(), archaeologist);
-
-        ItemStack randomItem = archaeologistLootTable.getRandomItem(block);
+        ItemStack randomItem = LootTables.archaeologist().roll(archaeologist, block);
         if (randomItem != null) {
             block.getWorld().dropItem(block.getLocation().toCenterLocation(), randomItem);
             archaeologist.sendActivationActionBar();

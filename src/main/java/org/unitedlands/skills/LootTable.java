@@ -12,125 +12,146 @@ import org.unitedlands.UnitedLib;
 import org.unitedlands.registrars.config.UnitedDynamicSection;
 import org.unitedlands.skills.config.LootItem;
 import org.unitedlands.skills.skill.Skill;
+import org.unitedlands.utils.United;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 
-public class LootTable {
-    private final UnitedDynamicSection<LootItem> loot;
-    private final Skill requiredSkill;
-    private final MiniMessage miniMessage = MiniMessage.miniMessage();
+public final class LootTable {
 
-    public LootTable(UnitedDynamicSection<LootItem> loot, Skill requiredSkill) {
-        this.loot = loot;
-        this.requiredSkill = requiredSkill;
+    private record Entry(LootItem item, List<Material> materials) {
     }
 
-    /**
-     * @return Returns a random item from the loot table if the chance is
-     *         successful, null if otherwise
-     */
-    public ItemStack getRandomItem() {
-        return rollLoot(lootItem -> true);
+    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+
+    private final List<Entry> all;
+    private final Map<Material, List<Entry>> byBlock;
+    private final Map<String, List<Entry>> byBiome;
+
+    private LootTable(List<Entry> all, Map<Material, List<Entry>> byBlock, Map<String, List<Entry>> byBiome) {
+        this.all = all;
+        this.byBlock = byBlock;
+        this.byBiome = byBiome;
     }
 
-    /**
-     * @param biome The biome to check
-     * @return a random item from a biome-based loot table.
-     */
-    public ItemStack getRandomItem(Biome biome) {
-        var biomeName = biome.key().asMinimalString().toUpperCase();
-        return rollLoot(lootItem -> lootItem.biomes().contains(biomeName));
-    }
+    public static LootTable of(String name, UnitedDynamicSection<LootItem> section) {
+        List<Entry> all = new ArrayList<>();
+        Map<Material, List<Entry>> byBlock = new EnumMap<>(Material.class);
+        Map<String, List<Entry>> byBiome = new HashMap<>();
 
-    /**
-     * @param block The block which the item should be checked against. This is used
-     *              for any loot tables which drop items from blocks.
-     * @return true if the item is dropped successfully
-     */
-    public ItemStack getRandomItem(Block block) {
-        String blockName = block.getType().toString();
-        return rollLoot(lootItem -> lootItem.blocks().contains(blockName));
-    }
+        for (String id : section.keys()) {
+            LootItem item = section.get(id);
+            String path = name + "." + id;
+            Entry entry = new Entry(item, resolveMaterials(path, item));
+            all.add(entry);
 
-    private ItemStack rollLoot(Predicate<LootItem> isEligible) {
-        List<LootItem> successfulItems = new ArrayList<>();
-        for (String itemID : loot.keys()) {
-            LootItem lootItem = loot.get(itemID);
-            if (isEligible.test(lootItem) && isSuccessful(lootItem)) {
-                successfulItems.add(lootItem);
+            for (String blockName : item.blocks()) {
+                Material block = Material.getMaterial(blockName);
+                if (block == null) {
+                    United.logger().warning("Unknown block '" + blockName + "' in " + path + ".blocks");
+                    continue;
+                }
+                byBlock.computeIfAbsent(block, k -> new ArrayList<>()).add(entry);
+            }
+            for (String biome : item.biomes()) {
+                byBiome.computeIfAbsent(biome, k -> new ArrayList<>()).add(entry);
             }
         }
-        if (successfulItems.isEmpty()) {
+        return new LootTable(List.copyOf(all), byBlock, byBiome);
+    }
+
+    private static List<Material> resolveMaterials(String path, LootItem item) {
+        if (!item.ia().isEmpty()) {
+            return List.of();
+        }
+        List<String> names = item.materials().isEmpty() ? List.of(item.material()) : item.materials();
+        List<Material> materials = new ArrayList<>();
+        for (String materialName : names) {
+            Material material = Material.getMaterial(materialName);
+            if (material == null) {
+                United.logger().warning("Unknown material '" + materialName + "' in " + path);
+                continue;
+            }
+            materials.add(material);
+        }
+        return List.copyOf(materials);
+    }
+
+    public ItemStack roll(Skill skill) {
+        return roll(all, skill);
+    }
+
+    public ItemStack roll(Skill skill, Block block) {
+        return roll(byBlock.getOrDefault(block.getType(), List.of()), skill);
+    }
+
+    public ItemStack roll(Skill skill, Biome biome) {
+        String biomeName = biome.key().asMinimalString().toUpperCase(Locale.ROOT);
+        return roll(byBiome.getOrDefault(biomeName, List.of()), skill);
+    }
+
+    private ItemStack roll(List<Entry> candidates, Skill skill) {
+        if (candidates.isEmpty()) {
             return null;
         }
-        return generateItem(successfulItems.get(ThreadLocalRandom.current().nextInt(successfulItems.size())));
-    }
-
-    private boolean isSuccessful(LootItem lootItem) {
-        if (lootItem.requiredLevelOrZero() <= requiredSkill.getLevel()) {
-            double randomPercentage = Math.random() * 100;
-            double finalDropChance = getFinalDropChance(requiredSkill, lootItem);
-            return randomPercentage < finalDropChance;
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int level = skill.getLevel();
+        Entry picked = null;
+        int successes = 0;
+        for (Entry entry : candidates) {
+            if (isSuccessful(entry.item(), level, random) && random.nextInt(++successes) == 0) {
+                picked = entry;
+            }
         }
-        return false;
+        return picked == null ? null : generateItem(picked, random);
     }
 
-    private ItemStack generateItem(LootItem lootItem) {
-        int amount = getAmount(lootItem);
+    private boolean isSuccessful(LootItem item, int level, ThreadLocalRandom random) {
+        if (item.requiredLevelOrZero() > level) {
+            return false;
+        }
+        double chance = item.chanceOrZero() + item.levelModifierOrZero() * level;
+        return random.nextDouble() < chance;
+    }
+
+    private ItemStack generateItem(Entry entry, ThreadLocalRandom random) {
+        LootItem lootItem = entry.item();
+        int amount = randomAmount(lootItem.minOrZero(), lootItem.maxOrZero(), random);
 
         ItemStack item;
-
-        // Is it a custom ItemsAdder item?
-        var ia = lootItem.ia();
-
+        String ia = lootItem.ia();
         if (ia.isEmpty()) {
-            // Generate a default ItemStack
-
-            Material itemMaterial;
-
-            // If there is a list of random materials, pick one of them. If not, assert that
-            // there is just one material present.
-            if (!lootItem.materials().isEmpty()) {
-                itemMaterial = getRandomMaterial(lootItem);
-            } else {
-                itemMaterial = Material.getMaterial(lootItem.material());
-            }
-
-            if (itemMaterial == null) {
+            List<Material> materials = entry.materials();
+            if (materials.isEmpty()) {
                 return null;
             }
-
-            item = new ItemStack(itemMaterial);
+            item = new ItemStack(materials.get(random.nextInt(materials.size())));
             addName(lootItem, item);
             addLore(lootItem, item);
-            addDamage(lootItem, item);
+            addDamage(lootItem, item, random);
         } else {
-            // Generate ItemStack from ItemsAdder CustomStack
             item = UnitedLib.getInstance().getItemFactory().getItemStack(ia, amount);
+            if (item == null) {
+                return null;
+            }
         }
         item.setAmount(amount);
-
         return item;
     }
 
-    private Material getRandomMaterial(LootItem lootItem) {
-        List<String> materialNames = lootItem.materials();
-        Random rand = new Random();
-        String randomMaterialName = materialNames.get(rand.nextInt(materialNames.size()));
-        return Material.valueOf(randomMaterialName);
-    }
-
-    private void addDamage(LootItem lootItem, ItemStack item) {
-        boolean canDamage = lootItem.hasRandomDamage();
-        if (canDamage) {
-            ItemMeta meta = item.getItemMeta();
-            if (meta instanceof Damageable damageableItemMeta) {
-                int damageAmount = getRandomAmount(50, item.getType().getMaxDurability() - 50);
-                damageableItemMeta.setDamage(damageAmount);
-                item.setItemMeta(damageableItemMeta);
-            }
+    private void addDamage(LootItem lootItem, ItemStack item, ThreadLocalRandom random) {
+        if (!lootItem.hasRandomDamage()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof Damageable damageable) {
+            damageable.setDamage(randomAmount(50, item.getType().getMaxDurability() - 50, random));
+            item.setItemMeta(damageable);
         }
     }
 
@@ -139,9 +160,9 @@ public class LootTable {
         if (lore.isEmpty()) {
             return;
         }
-        List<Component> deserializedLore = new ArrayList<>();
+        List<Component> deserializedLore = new ArrayList<>(lore.size());
         for (String line : lore) {
-            deserializedLore.add(miniMessage.deserialize(line));
+            deserializedLore.add(MINI_MESSAGE.deserialize(line));
         }
         ItemMeta meta = item.getItemMeta();
         meta.lore(deserializedLore);
@@ -150,31 +171,18 @@ public class LootTable {
 
     private void addName(LootItem lootItem, ItemStack item) {
         String configuredName = lootItem.name();
-        if (!configuredName.isEmpty()) {
-            Component name = miniMessage.deserialize(configuredName);
-            ItemMeta meta = item.getItemMeta();
-            meta.displayName(name);
-            item.setItemMeta(meta);
+        if (configuredName.isEmpty()) {
+            return;
         }
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(MINI_MESSAGE.deserialize(configuredName));
+        item.setItemMeta(meta);
     }
 
-    private int getAmount(LootItem lootItem) {
-        int minAmount = lootItem.minOrZero();
-        int maxAmount = lootItem.maxOrZero();
-        if (minAmount == maxAmount) {
-            return minAmount;
+    private int randomAmount(int min, int max, ThreadLocalRandom random) {
+        if (min >= max) {
+            return min;
         }
-        return getRandomAmount(minAmount, maxAmount);
+        return min + random.nextInt(max - min + 1);
     }
-
-    private int getRandomAmount(int minAmount, int maxAmount) {
-        return minAmount + (int) (Math.random() * ((maxAmount - minAmount) + 1));
-    }
-
-    private double getFinalDropChance(Skill requiredSkill, LootItem lootItem) {
-        double baseChance = lootItem.chanceOrZero();
-        double chanceModifier = lootItem.levelModifierOrZero() * requiredSkill.getLevel();
-        return (baseChance + chanceModifier) * 100;
-    }
-
 }

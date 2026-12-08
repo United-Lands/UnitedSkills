@@ -67,13 +67,12 @@ public class WoodcutterAbilities implements Listener {
             event.setCancelled(true);
             return;
         }
-        for (TreeBlock<Block> treeBlock : event.getDetectedTree().getDetectedTreeBlocks().getAllTreeBlocks()) {
-            Block block = treeBlock.getBlock();
-            if (!LandsHook.isAllowed(player, block.getLocation(), PermissionType.BREAK, block.getType())) {
-                notifyNotAllowedHere(player);
-                event.setCancelled(true);
-                return;
-            }
+
+        Block initialBlock = event.getDetectedTree().getDetectedTreeBlocks().getInitialLogBlock().getBlock();
+        if (!LandsHook.isAllowed(player, initialBlock.getLocation(), PermissionType.BREAK, initialBlock.getType())) {
+            notifyNotAllowedHere(player);
+            event.setCancelled(true);
+            return;
         }
         int counter = 0;
         for (TreeBlock<Block> treeBlock : event.getDetectedTree().getDetectedTreeBlocks().getLogBlocks()) {

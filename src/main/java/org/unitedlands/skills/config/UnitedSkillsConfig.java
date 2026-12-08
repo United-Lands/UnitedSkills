@@ -19,6 +19,12 @@ public interface UnitedSkillsConfig extends UnitedConfigHandler {
     @UnitedSetting(key = "pyrotechnic-modifier.blast-strength", def = "0.2")
     double pyrotechnicBlastStrength();
 
+    @UnitedSetting(key = "gui-level-colors.unlocked", def = "#1E8909", optional = true)
+    String guiLevelColorUnlocked();
+
+    @UnitedSetting(key = "gui-level-colors.locked", def = "#AD240C", optional = true)
+    String guiLevelColorLocked();
+
     @UnitedSetting(key = "exposure-therapy")
     List<String> exposureTherapyPotions();
 

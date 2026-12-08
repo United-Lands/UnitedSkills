@@ -8,6 +8,8 @@ depend:
   - UnitedLands
   - UltimateTimber
   - LuckPerms
+softdepend:
+  - PlaceholderAPI
 authors: [ Maroon28 ]
 contributors: [ Litning11, Theriel_ ]
 description: A plugin built to manage job skills for UnitedLands

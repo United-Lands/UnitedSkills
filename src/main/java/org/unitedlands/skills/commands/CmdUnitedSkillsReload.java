@@ -4,6 +4,7 @@ import org.bukkit.command.CommandSender;
 import org.unitedlands.registrars.command.UnitedCommandExecutor;
 import org.unitedlands.annotations.UnitedSubCommand;
 import org.unitedlands.registrars.messages.UnitedMessagesRegistrar;
+import org.unitedlands.skills.LootTables;
 import org.unitedlands.skills.PermissionsManager;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.SkillsConfig;
@@ -20,6 +21,7 @@ public class CmdUnitedSkillsReload implements UnitedCommandExecutor {
         UnitedSkillsConfig.get().reload();
         SkillsConfig.get().reload();
         PermissionsManager.instance().reload();
+        LootTables.reload();
         UnitedMessagesRegistrar.reload(plugin);
 
         United.messenger().send(sender, "reload");
