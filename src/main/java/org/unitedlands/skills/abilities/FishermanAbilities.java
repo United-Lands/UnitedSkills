@@ -3,7 +3,6 @@ package org.unitedlands.skills.abilities;
 import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.actions.ItemActionInfo;
 import com.gamingmesh.jobs.container.ActionType;
-import io.lumine.mythic.bukkit.BukkitAPIHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -30,6 +29,7 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.unitedlands.annotations.UnitedListener;
+import org.unitedlands.UnitedLib;
 import org.unitedlands.skills.LootTable;
 import org.unitedlands.skills.UnitedSkills;
 import org.unitedlands.skills.config.UnitedSkillsConfig;
@@ -271,8 +271,7 @@ public class FishermanAbilities implements Listener {
 
         FishHook hook = event.getHook();
         ItemStack item = equipment.getItemInMainHand();
-        BukkitAPIHelper mythicMobsHelper = new BukkitAPIHelper();
-        if (mythicMobsHelper.isMythicMob(livingEntity)) {
+        if (UnitedLib.getInstance().getMobFactory().isCustomMob(livingEntity)) {
             return;
         }
         if (item.getType() != Material.AIR) {

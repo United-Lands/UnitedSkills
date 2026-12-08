@@ -19,14 +19,9 @@
             <id>placeholderapi</id>
             <url>https://repo.helpch.at/releases/</url>
         </repository>
-        <repository>
-            <id>lumine-releases</id>
-            <url>https://mvn.lumine.io/repository/maven-public/</url>
-        </repository>
     </repositories>
 
     <dependencies>
-        <!-- declared first: Mythic-Dist bundles its own broken NotNull, keep the real one ahead of it -->
         <dependency>
             <groupId>org.jetbrains</groupId>
             <artifactId>annotations</artifactId>
@@ -66,12 +61,6 @@
             <groupId>com.songoda</groupId>
             <artifactId>UltimateTimber-API</artifactId>
             <version>5.0.0-SNAPSHOT</version> 
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.lumine</groupId>
-            <artifactId>Mythic-Dist</artifactId>
-            <version>5.0.3-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
